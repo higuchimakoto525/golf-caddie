@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ゴルフキャディ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10201a">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="キャディ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:#10201a;font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;font-weight:600;touch-action:manipulation}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:14px;background:#e6eeea;min-height:52px;font-size:18px;font-weight:700;cursor:pointer}
+button:active{filter:brightness(.88)}
+button:focus-visible,input:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+main{max-width:520px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+header{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center}
+h1{margin:0;font-size:24px;line-height:28px;font-weight:800}
+h2{margin:4px 0 0;font-size:20px;font-weight:800}
+.sub{font-size:14px;color:#42524b}
+#dist{background:#10201a;color:#fff;border-radius:20px;padding:12px 14px 14px;text-align:center}
+#c{font-size:104px;line-height:104px;font-weight:800;letter-spacing:-4px;font-variant-numeric:tabular-nums}
+.fb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.fb div{background:#24382f;border-radius:12px;padding:6px;font-size:16px}
+.fb b{font-size:32px;line-height:38px;margin-left:8px;font-variant-numeric:tabular-nums}
+#gps{font-size:15px;margin-top:8px;min-height:20px}
+.warn{background:#f4dfa3;color:#10201a;border-radius:10px;padding:8px 10px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g5 button{white-space:pre-line}
+.g5 button,.g3 button{min-height:72px;padding:0;font-size:17px}
+.on{background:#1f5b3a;color:#fff}
+.go{background:#c2410c;color:#fff;min-height:80px;font-size:26px;font-weight:800;width:100%}
+.line{background:#fff;border:2px solid #10201a}
+ol{margin:0;padding:0;list-style:none;font-size:17px}
+li{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #cfd9d4}
+input,textarea{width:100%;font-size:22px;padding:12px;border:2px solid #10201a;border-radius:12px;background:#fff}
+textarea{font-size:18px;min-height:110px}
+footer{font-size:12px;color:#42524b;text-align:center;font-weight:400}
+footer a{color:inherit}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(20px + env(safe-area-inset-bottom));background:#1f5b3a;color:#fff;padding:14px;border-radius:14px;text-align:center;font-size:17px}
+p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
+</style>
+</head>
+<body>
+<main id="play">
+  <header>
+    <button id="prev" aria-label="前のホール">◀</button>
+    <div><h1 id="hn"></h1><div class="sub" id="hs"></div></div>
+    <button id="next" aria-label="次のホール">▶</button>
+  </header>
+  <section id="dist" aria-label="グリーンまでの距離">
+    <div style="font-size:16px">グリーン中央まで</div>
+    <div id="c">--</div>
+    <div class="fb"><div>手前<b id="f">--</b></div><div>奥<b id="b">--</b></div></div>
+    <div id="gps">位置を確認しています</div>
+  </section>
+  <section id="pick"><h2 id="pickT">打つクラブは？</h2><div class="g4" id="clubs" style="margin-top:8px"></div></section>
+  <section id="fly" hidden>
+    <h2 id="flyT"></h2>
+    <button class="go" id="arrive" style="margin:8px 0">球に着いた</button>
+    <button id="cancel" style="width:100%">クラブを選び直す</button>
+  </section>
+  <section id="rec" hidden>
+    <h2 id="recT"></h2>
+    <div id="dirBox"><p style="margin:6px 0">どこへ行った？</p><div class="g5" id="dirs"></div></div>
+    <div id="lieBox" hidden><p style="margin:6px 0">球の場所は？</p><div class="g3" id="lies"></div></div>
+  </section>
+  <section id="fin" hidden>
+    <h2>パット数は？</h2>
+    <div class="g5" id="putts" style="margin:8px 0"></div>
+    <div class="g3"><button id="penM">罰打 −</button><button id="pen" disabled style="background:#fff"></button><button id="penP">罰打 ＋</button></div>
+    <button class="go" id="done" style="margin-top:8px"></button>
+  </section>
+  <ol id="log"></ol>
+  <div class="g3"><button id="toFin">パットへ</button><button id="undo">1つ戻す</button><button id="menu">メニュー</button></div>
+  <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）</footer>
+</main>
+<main id="more" hidden>
+  <header><button id="back" aria-label="戻る">◀</button><h1>メニュー</h1><span></span></header>
+  <p id="off" class="warn"></p>
+  <h2>杭・T9と比べる</h2>
+  <p>いまのホールのグリーン中央までの数字を入れます。</p>
+  <p id="cmpNow"></p>
+  <label for="t9" class="sub">T9の数字（ヤード）</label><input id="t9" type="number" inputmode="numeric" min="1" max="700">
+  <label for="pole" class="sub">杭の数字（あれば）</label><input id="pole" type="number" inputmode="numeric" min="1" max="700">
+  <button id="cmpSave">比べて記録する</button>
+  <ol id="cmpLog"></ol>
+  <h2>スコア</h2>
+  <ol id="score"></ol>
+  <h2>データの書き出し</h2>
+  <p>ラウンドが終わったら必ず書き出してください。記録には打った場所の位置が入ります。</p>
+  <button class="go" id="exp">書き出す</button>
+  <button id="copy">文字でコピーする</button>
+  <h2>使うクラブ</h2>
+  <label for="cl" class="sub">空白か改行で区切ります。½はハーフショット</label>
+  <textarea id="cl"></textarea>
+  <button id="clSave">クラブを保存する</button>
+  <h2>新しいラウンド</h2>
+  <p>いまの記録は端末に残したまま、1番から始めます。</p>
+  <button id="fresh" class="line">新しいラウンドを始める</button>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="course.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
