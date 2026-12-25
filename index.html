@@ -24,12 +24,24 @@ header{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:cent
 h1{margin:0;font-size:24px;line-height:28px;font-weight:800}
 h2{margin:4px 0 0;font-size:20px;font-weight:800}
 .sub{font-size:14px;color:#42524b}
-#dist{background:#10201a;color:#fff;border-radius:20px;padding:12px 14px 14px;text-align:center}
-#c{font-size:104px;line-height:104px;font-weight:800;letter-spacing:-4px;font-variant-numeric:tabular-nums}
-.fb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.fb div{background:#24382f;border-radius:12px;padding:6px;font-size:16px}
-.fb b{font-size:32px;line-height:38px;margin-left:8px;font-variant-numeric:tabular-nums}
-#gps{font-size:15px;margin-top:8px;min-height:20px}
+#top{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:10px}
+#dist{background:#10201a;color:#fff;border-radius:18px;padding:12px}
+#c{font-size:76px;line-height:78px;font-weight:800;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+.fb{display:flex;gap:14px;font-size:14px}
+.fb b{font-size:22px;font-variant-numeric:tabular-nums}
+#haz{list-style:none;margin:8px 0 0;padding:6px 0 0;border-top:1px solid #4a6357;font-size:15px;line-height:23px;min-height:98px}
+#haz .w{color:#9ccbff}#haz .b{color:#f4dfa3}
+#haz b{font-size:17px;font-variant-numeric:tabular-nums}
+#gps{font-size:13px;margin-top:6px}
+#map{width:148px;height:100%;min-height:290px;background:#1f5b3a;border-radius:18px;touch-action:manipulation}
+#rows{display:flex;flex-direction:column;gap:6px}
+#rows button{display:grid;grid-template-columns:78px 96px minmax(0,1fr);align-items:center;text-align:left;padding:0 12px;min-height:50px;font-size:19px}
+#rows .y{display:block;font-size:13px;font-weight:600;color:#42524b;line-height:15px}
+#rows .r{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rows .r small{font-size:14px;font-weight:700}
+#rows .n{font-size:14px;line-height:18px;text-align:right}
+#rows .bad{color:#b42318;font-weight:800}
+#rows .best{background:#1f5b3a;color:#fff}#rows .best .y{color:#d7eadf}#rows .best .bad{color:#ffd0b8}
 .warn{background:#f4dfa3;color:#10201a;border-radius:10px;padding:8px 10px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -43,7 +55,7 @@ h2{margin:4px 0 0;font-size:20px;font-weight:800}
 ol{margin:0;padding:0;list-style:none;font-size:17px}
 li{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #cfd9d4}
 input,textarea{width:100%;font-size:22px;padding:12px;border:2px solid #10201a;border-radius:12px;background:#fff}
-textarea{font-size:18px;min-height:110px}
+textarea{font-size:18px;min-height:260px}
 footer{font-size:12px;color:#42524b;text-align:center;font-weight:400}
 footer a{color:inherit}
 button svg{display:block;margin:auto}
@@ -58,13 +70,23 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
     <div><h1 id="hn"></h1><div class="sub" id="hs"></div></div>
     <button id="next" aria-label="次のホール"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M7 4v18l14-9z"/></svg></button>
   </header>
-  <section id="dist" aria-label="グリーンまでの距離">
-    <div style="font-size:16px">グリーン中央まで</div>
-    <div id="c">--</div>
-    <div class="fb"><div>手前<b id="f">--</b></div><div>奥<b id="b">--</b></div></div>
-    <div id="gps">位置を確認しています</div>
+  <section id="top">
+    <div id="dist" aria-label="グリーンまでの距離">
+      <div style="font-size:14px">グリーン中央</div>
+      <div id="c">--</div>
+      <div class="fb"><span>手前 <b id="f">--</b></span><span>奥 <b id="b">--</b></span></div>
+      <ul id="haz"></ul>
+      <div id="gps">位置を確認しています</div>
+    </div>
+    <svg id="map" role="img" aria-label="ホールの図。上がグリーン"></svg>
   </section>
-  <section id="pick"><h2 id="pickT">打つクラブは？</h2><div class="g4" id="clubs" style="margin-top:8px"></div></section>
+  <button id="cart">ボールが離れている（カートから）</button>
+  <section id="pad" hidden>
+    <p id="padT"></p>
+    <div class="g4" style="margin-top:8px"><button data-m="0,10">グリーン<br>側へ10</button><button data-m="0,-10">ティー<br>側へ10</button><button data-m="-10,0">左へ<br>10</button><button data-m="10,0">右へ<br>10</button></div>
+    <div class="g2" style="margin-top:8px"><button id="padX">今いる所に戻す</button><button id="padOk" class="on">これでOK</button></div>
+  </section>
+  <section id="pick"><div id="rows"></div><button id="all" style="width:100%;margin-top:8px"></button><div class="g4" id="clubs" style="margin-top:8px" hidden></div></section>
   <section id="fly" hidden>
     <h2 id="flyT"></h2>
     <button class="go" id="arrive" style="margin:8px 0">球に着いた</button>
@@ -83,7 +105,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   </section>
   <ol id="log"></ol>
   <div class="g3"><button id="toFin">パットへ</button><button id="undo">1つ戻す</button><button id="menu">メニュー</button></div>
-  <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）</footer>
+  <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）<br>バンカー・池は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>を加工して作成。撮影後に変わった所があるかもしれません</footer>
 </main>
 <main id="more" hidden>
   <header><button id="back" aria-label="戻る"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button><h1>メニュー</h1><span></span></header>
@@ -101,8 +123,14 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   <p>ラウンドが終わったら必ず書き出してください。記録には打った場所の位置が入ります。</p>
   <button class="go" id="exp">書き出す</button>
   <button id="copy">文字でコピーする</button>
+  <h2>競技モード</h2>
+  <p>競技では、残りの早見表と★印を隠し、距離だけを表示します。</p>
+  <button id="comp"></button>
+  <h2>残したい距離</h2>
+  <p>この距離が残る番手に★を付けます。</p>
+  <input id="fav" type="number" inputmode="numeric" min="50" max="180" aria-label="残したい距離（ヤード）">
   <h2>使うクラブ</h2>
-  <label for="cl" class="sub">空白か改行で区切ります。½はハーフショット、AW70は70y、AW転は転がし</label>
+  <label for="cl" class="sub">1行に1本、番手と距離を空白で区切ります。½はハーフ、AW転は転がし</label>
   <textarea id="cl"></textarea>
   <button id="clSave">クラブを保存する</button>
   <h2>新しいラウンド</h2>
@@ -111,6 +139,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
 </main>
 <div id="toast" role="status" hidden></div>
 <script src="course.js"></script>
+<script src="hazards.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
