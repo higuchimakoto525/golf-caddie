@@ -3,7 +3,8 @@ const $ = id => document.getElementById(id);
 const KEY = 'golf-caddie-v1', Y = 1.0936133;
 const DIRS = ['左', 'やや左', '狙い\n通り', 'やや右', '右'];
 const LIES = ['フェアウェイ', 'ラフ', 'グリーン', 'バンカー', '木・林', 'OB・池'];
-const CLUBS = '1W 3W 5W 4U 5U 6I 7I 8I 9I 9I½ PW PW½ AW SW LW'.split(' ');
+const CLUBS = '1Wシム 1Wゼク 4U 5U 6U 6I 7I 8I 9I 9I½ PW PW½ AW 52 56'.split(' ');
+const OLD_CLUBS = '1W 3W 5W 4U 5U 6I 7I 8I 9I 9I½ PW PW½ AW SW LW'; // 最初の版の仮の番手
 
 // ---- 距離の計算 ----
 const rad = d => d * Math.PI / 180;
@@ -45,6 +46,7 @@ function greenDist(pos, n) {
 const newRound = () => ({ id: Date.now(), course: COURSE.name, hole: 0, holes: COURSE.holes.map(() => ({ shots: [], putts: null, pen: 0, done: false })), pending: null, land: null, fin: false, cmp: [] });
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (S && S.clubs && S.clubs.join(' ') === OLD_CLUBS) S.clubs = CLUBS;
 if (!S || !S.cur) S = { clubs: CLUBS, cur: newRound(), past: [] };
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
@@ -216,6 +218,8 @@ $('copy').onclick = async () => { try { await navigator.clipboard.writeText(dump
 function off(ok, s) { $('off').textContent = s; $('off').className = ok ? '' : 'warn'; }
 off(false, '圏外で使う準備ができていません。電波のある所で開き直してください');
 if ('serviceWorker' in navigator) {
+  // 新しい版に入れ替わったら開き直す（初回は除く）。記録は保存済みなので消えない
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.ready.then(() => off(true, '圏外で使う準備ができています'));
 }
