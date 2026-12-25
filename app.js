@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const KEY = 'golf-caddie-v1', Y = 1.0936133;
 const DIRS = ['左', 'やや左', '狙い\n通り', 'やや右', '右'];
-const YARDS = { '1Wシム': 230, '1Wゼク': 200, '4U': 190, '5U': 180, '6U': 170, '7I': 150, '9I': 130, '9I½': 100, 'PW½': 90, 'AW': 100, 'AW70': 70, '52': 50, '56': 30 };
+const YARDS = { '1Wシム': 230, '1Wゼク': 200, '4U': 190, '5U': 180, '6U': 170, '6I': 160, '7I': 150, '8I': 140, '9I': 130, '9I½': 100, 'PW': 120, 'PW½': 90, 'AW': 100, 'AW70': 70, '52': 50, '56': 30 };
 const LIES = ['フェアウェイ', 'ラフ', 'グリーン', 'バンカー', '木・林', 'OB・池'];
 const CLUBS = '1Wシム 1Wゼク 4U 5U 6U 6I 7I 8I 9I 9I½ PW PW½ AW AW70 AW転 52 56'.split(' ');
 // 以前の版の初期値。手で変えていなければ新しい初期値に入れ替える
@@ -110,6 +110,8 @@ try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (S && S.clubs && OLD_CLUBS.includes(S.clubs.join(' '))) S.clubs = CLUBS;
 if (!S || !S.cur) S = { clubs: CLUBS, cur: newRound(), past: [] };
 if (!S.yd) S.yd = Object.fromEntries(S.clubs.filter(k => YARDS[k]).map(k => [k, YARDS[k]]));
+// 12/26に届いた3本の距離。まだ空の時だけ入れる
+if (!S.yd2) { for (const k of ['6I', '8I', 'PW']) if (S.clubs.includes(k) && !S.yd[k]) S.yd[k] = YARDS[k]; S.yd2 = true; }
 if (!S.fav) S.fav = 100;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
@@ -186,9 +188,10 @@ const up = p => { const L = Math.hypot(p[0], p[1]) || 1; return [-p[0] / L, -p[1
 let plans = [], rowSig = '', touched = 0;
 addEventListener('pointerdown', () => { touched = Date.now(); }, true);
 function drawRows(H1, B, mid) {
-  const list = S.clubs.filter(k => S.yd[k] && S.yd[k] <= mid + 15 && !(k.startsWith('1W') && H().shots.length)).sort((a, b) => S.yd[b] - S.yd[a]).slice(0, 6);
+  const list = S.clubs.filter(k => S.yd[k] && S.yd[k] <= mid + 15 && !(k.startsWith('1W') && H().shots.length)).sort((a, b) => S.yd[b] - S.yd[a]);
   plans = S.comp ? [] : list.map(k => plan(H1, B, k));
-  const star = plans.filter(r => !r.on && !r.over && !r.warn.length && Math.abs(r.rem - S.fav) <= 12).sort((a, b) => Math.abs(a.rem - S.fav) - Math.abs(b.rem - S.fav))[0];
+  const all = plans, star = all.filter(r => !r.on && !r.over && !r.warn.length && Math.abs(r.rem - S.fav) <= 12).sort((a, b) => Math.abs(a.rem - S.fav) - Math.abs(b.rem - S.fav))[0];
+  plans = all.slice(0, 6); if (star && !plans.includes(star)) plans.push(star); // ★は必ず見せる
   // 押している間や、数字が変わらない時は作り直さない（押した瞬間に消えるのを防ぐ）
   const sig = JSON.stringify([plans, star && star.k, S.fav, S.cur.hole]);
   plans.star = star;
