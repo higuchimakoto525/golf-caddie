@@ -49,6 +49,8 @@ h2{margin:4px 0 0;font-size:20px;font-weight:800}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g5 button{white-space:pre-line}
 .g5 button,.g3 button{min-height:72px;padding:0;font-size:17px}
+#ahead button{min-height:56px;font-size:20px}
+#bag3 div{background:#d2ffb8;color:#10201a;border-radius:12px;text-align:center;font-size:34px;line-height:40px;font-weight:800;padding:8px 0}#bag3 small{display:block;font-size:14px;line-height:18px}
 .on{background:#1f5b3a;color:#fff}
 .go{background:#c2410c;color:#fff;min-height:80px;font-size:26px;font-weight:800;width:100%}
 .line{background:#fff;border:2px solid #10201a}
@@ -80,11 +82,18 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
     </div>
     <svg id="map" role="img" aria-label="ホールの図。上がグリーン"></svg>
   </section>
-  <button id="cart">ボールが離れている（カートから）</button>
+  <button id="cart">カートから：持っていく3本</button>
   <section id="pad" hidden>
-    <p id="padT"></p>
-    <div class="g4" style="margin-top:8px"><button data-m="0,10">グリーン<br>側へ10</button><button data-m="0,-10">ティー<br>側へ10</button><button data-m="-10,0">左へ<br>10</button><button data-m="10,0">右へ<br>10</button></div>
-    <div class="g2" style="margin-top:8px"><button id="padX">今いる所に戻す</button><button id="padOk" class="on">これでOK</button></div>
+    <h2>自分の球は、カートから何y先？</h2>
+    <div class="g3" id="ahead" style="margin-top:8px"></div>
+    <div id="bag" style="background:#10201a;color:#fff;border-radius:18px;padding:12px 14px;margin-top:10px">
+      <div style="font-size:16px">球から中央まで 約<b id="bagR" style="font-size:30px"></b>y</div>
+      <div id="bagL" style="font-size:14px;margin-top:6px">持っていく3本</div>
+      <div id="bag3" class="g3" style="margin-top:4px"></div>
+      <div id="bagT" style="font-size:15px;margin-top:8px;line-height:21px"></div>
+    </div>
+    <p id="padT" style="margin-top:8px;font-size:14px"></p>
+    <div class="g2" style="margin-top:8px"><button id="padX">球に着いた<br>（今いる所で測る）</button><button id="padOk" class="on">閉じる</button></div>
   </section>
   <section id="pick"><div id="rows"></div><button id="all" style="width:100%;margin-top:8px"></button><div class="g4" id="clubs" style="margin-top:8px" hidden></div></section>
   <section id="fly" hidden>

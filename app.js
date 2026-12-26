@@ -181,9 +181,23 @@ function drawDist() {
     let t = '図を押すか、ボタンで動かしてください。'; if (S.cur.ball && near(me)) { const m = H1.F.to(pt(me)), u = up(m), w = [B[0] - m[0], B[1] - m[1]], f = Math.round(w[0] * u[0] + w[1] * u[1]), r = Math.round(w[0] * u[1] - w[1] * u[0]); t = '今いる所から ' + (f >= 0 ? 'グリーン側' : 'ティー側') + Math.abs(f) + 'y、' + (r >= 0 ? '右' : '左') + Math.abs(r) + 'y'; }
     $('padT').textContent = t;
   }
+  drawBag(H1, me, d.mid);
   const real = near(me) ? Math.round(greenDist(pt(me), n).mid) : '--';
   $('cmpNow').textContent = 'アプリの数字：' + real + 'y（' + (n + 1) + '番）';
 }
+let aheadY = 0;
+const real1 = k => k.replace(/½|70|転/g, ''); // ハーフや打ち分けは、同じ1本として数える
+function drawBag(H1, me, rem) {
+  if (!S.cur.ball) aheadY = 0;
+  [...$('ahead').children].forEach(b => b.classList.toggle('on', +b.dataset.v === aheadY));
+  const best = {}; for (const k of S.clubs) if (S.yd[k] && !k.startsWith('1W')) { const c = real1(k), e = Math.abs(S.yd[k] - aim(rem)); if (!best[c] || e < best[c].e) best[c] = { c, e, y: S.yd[k], half: k !== c }; }
+  const three = Object.values(best).sort((a, b) => a.e - b.e).slice(0, 3).sort((a, b) => b.y - a.y);
+  $('bagR').textContent = Math.round(rem); $('bagL').hidden = $('bag3').hidden = $('bagT').hidden = !!S.comp;
+  $('cart').textContent = S.cur.ball && $('pad').hidden ? '球に着いた（今いる所で測る）' : S.comp ? 'カートから：球の位置を決める' : 'カートから：持っていく3本';
+  $('bag3').replaceChildren(...three.map(x => { const d = document.createElement('div'), m = document.createElement('small'); m.textContent = x.y + 'y'; d.append(x.c, m); return d; }));
+  $('bagT').textContent = !three.length ? '' : rem > 195 ? '1打では届かないので、約' + S.fav + 'y残す番手です' : '残り ' + (three[three.length - 1].y - 5) + '〜' + (three[0].y + 5) + 'y なら、この中で合います';
+}
+const aim = r => r > 195 ? r - S.fav : r; // 届かない時は、残したい距離を残す番手
 const up = p => { const L = Math.hypot(p[0], p[1]) || 1; return [-p[0] / L, -p[1] / L]; }; // グリーンの向き
 let plans = [], rowSig = '', touched = 0;
 addEventListener('pointerdown', () => { touched = Date.now(); }, true);
@@ -233,7 +247,7 @@ function draw() {
   const c = S.cur, h = H();
   $('hn').textContent = (c.hole + 1) + '番';
   $('hs').textContent = h.done ? 'スコア ' + strokes(h) : (h.shots.length + (c.pending || c.land ? 0 : 1) + (c.pending ? 1 : 0)) + '打目';
-  $('pick').hidden = !!(c.pending || c.land || c.fin || h.done);
+  $('pick').hidden = !$('pad').hidden || !!(c.pending || c.land || c.fin || h.done);
   $('fly').hidden = !c.pending || !!c.land;
   $('rec').hidden = !c.land;
   $('fin').hidden = !c.fin;
@@ -261,11 +275,14 @@ function drawClubs() { $('clubs').replaceChildren(...S.clubs.map(k => btn(k, hit
 $('all').onclick = () => { openAll = !openAll; drawDist(); };
 
 // ---- カートからボールの位置を決める ----
-$('cart').onclick = () => { $('pad').hidden = !$('pad').hidden; drawDist(); };
-$('padOk').onclick = () => { $('pad').hidden = true; drawDist(); };
-$('padX').onclick = act(() => { S.cur.ball = null; });
-$('map').onclick = e => { if ($('pad').hidden || !view) return; const r = $('map').getBoundingClientRect(), v = $('map').viewBox.baseVal, F = HOLES[S.cur.hole].F; S.cur.ball = F.from(view.inv((e.clientX - r.left) * v.width / r.width, (e.clientY - r.top) * v.height / r.height)); save(); draw(); };
-document.querySelectorAll('[data-m]').forEach(b => { b.onclick = act(() => { const [r, f] = b.dataset.m.split(',').map(Number), F = HOLES[S.cur.hole].F, p = F.to(origin().p), u = up(p); S.cur.ball = F.from([p[0] + u[0] * f + u[1] * r, p[1] + u[1] * f - u[0] * r]); }); });
+$('ahead').replaceChildren(...[0, 20, 40, 60, 80, 100].map(v => { const b = btn(v ? v + 'y先' : '真横', () => {
+  const m = here(), H1 = HOLES[S.cur.hole]; if (!near(m)) return toast(m ? 'コースの外です' : '位置を確認しています');
+  S.cur.ball = H1.F.from(along(H1, Math.min(H1.T, proj(H1, H1.F.to(pt(m))).s + v))); aheadY = v; save(); draw(); }); b.dataset.v = v; return b; }));
+const atBall = act(() => { S.cur.ball = null; aheadY = 0; $('pad').hidden = true; });
+$('cart').onclick = () => { if ($('pad').hidden && S.cur.ball) return atBall(); $('pad').hidden = !$('pad').hidden; draw(); };
+$('padOk').onclick = () => { $('pad').hidden = true; draw(); };
+$('padX').onclick = atBall;
+$('map').onclick = e => { if ($('pad').hidden || !view) return; const r = $('map').getBoundingClientRect(), v = $('map').viewBox.baseVal, F = HOLES[S.cur.hole].F; S.cur.ball = F.from(view.inv((e.clientX - r.left) * v.width / r.width, (e.clientY - r.top) * v.height / r.height)); aheadY = null; save(); draw(); };
 
 // ---- 1打の記録：着いた → 方向 → 場所 ----
 $('arrive').onclick = act(() => {
@@ -285,7 +302,7 @@ $('putts').append(...[0, 1, 2, 3, 4].map(n => btn(String(n), act(() => { H().put
 $('penP').onclick = act(() => { H().pen++; });
 $('penM').onclick = act(() => { H().pen = Math.max(0, H().pen - 1); });
 $('toFin').onclick = act(() => { S.cur.fin = true; });
-$('done').onclick = act(() => { H().done = true; S.cur.fin = false; S.cur.ball = null; if (S.cur.hole < 17) S.cur.hole++; else toast('お疲れさまでした。メニューから書き出してください', 5000); });
+$('done').onclick = act(() => { H().done = true; S.cur.fin = false; S.cur.ball = null; $('pad').hidden = true; if (S.cur.hole < 17) S.cur.hole++; else toast('お疲れさまでした。メニューから書き出してください', 5000); });
 $('undo').onclick = act(() => {
   const c = S.cur, h = H();
   if (c.land) { if (c.land.dir != null) c.land.dir = null; else c.land = null; }
@@ -299,7 +316,7 @@ $('undo').onclick = act(() => {
 const move = d => act(() => {
   const c = S.cur;
   if (c.pending || c.land) { toast('先にこの1打を記録するか、1つ戻してください'); return; }
-  c.fin = false; c.ball = null; c.hole = (c.hole + d + 18) % 18;
+  c.fin = false; c.ball = null; $('pad').hidden = true; c.hole = (c.hole + d + 18) % 18;
 });
 $('prev').onclick = move(-1); $('next').onclick = move(1);
 
