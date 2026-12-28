@@ -29,13 +29,14 @@ h2{margin:4px 0 0;font-size:20px;font-weight:800}
 #c{font-size:76px;line-height:78px;font-weight:800;letter-spacing:-3px;font-variant-numeric:tabular-nums}
 .fb{display:flex;gap:14px;font-size:14px}
 .fb b{font-size:22px;font-variant-numeric:tabular-nums}
+#slope{margin-top:6px;font-size:14px;line-height:18px;color:#ffd98a}#slope b{display:block;font-size:40px;line-height:42px;font-weight:800;font-variant-numeric:tabular-nums}
 #haz{list-style:none;margin:8px 0 0;padding:6px 0 0;border-top:1px solid #4a6357;font-size:15px;line-height:23px;min-height:98px}
 #haz .w{color:#9ccbff}#haz .b{color:#f4dfa3}
 #haz b{font-size:17px;font-variant-numeric:tabular-nums}
 #gps{font-size:13px;margin-top:6px}
 #map{width:148px;height:100%;min-height:290px;background:#1f5b3a;border-radius:18px;touch-action:manipulation}
 #rows{display:flex;flex-direction:column;gap:6px}
-#rows button{display:grid;grid-template-columns:78px 96px minmax(0,1fr);align-items:center;text-align:left;padding:0 12px;min-height:50px;font-size:19px}
+#rows button{display:grid;grid-template-columns:78px 96px minmax(0,1fr);align-items:center;text-align:left;padding:4px 12px;min-height:54px;font-size:19px}
 #rows .y{display:block;font-size:13px;font-weight:600;color:#42524b;line-height:15px}
 #rows .r{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 #rows .r small{font-size:14px;font-weight:700}
@@ -77,6 +78,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
       <div style="font-size:14px">グリーン中央</div>
       <div id="c">--</div>
       <div class="fb"><span>手前 <b id="f">--</b></span><span>奥 <b id="b">--</b></span></div>
+      <div id="slope"><span id="slopeT"></span><b id="slopeN"></b></div>
       <ul id="haz"></ul>
       <div id="gps">位置を確認しています</div>
     </div>
@@ -87,7 +89,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
     <h2>自分の球は、カートから何y先？</h2>
     <div class="g3" id="ahead" style="margin-top:8px"></div>
     <div id="bag" style="background:#10201a;color:#fff;border-radius:18px;padding:12px 14px;margin-top:10px">
-      <div style="font-size:16px">球から中央まで 約<b id="bagR" style="font-size:30px"></b>y</div>
+      <div style="font-size:16px">球から中央まで 約<b id="bagR" style="font-size:30px"></b>y <span id="bagP"></span></div>
       <div id="bagL" style="font-size:14px;margin-top:6px">持っていく3本</div>
       <div id="bag3" class="g3" style="margin-top:4px"></div>
       <div id="bagT" style="font-size:15px;margin-top:8px;line-height:21px"></div>
@@ -114,13 +116,14 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   </section>
   <ol id="log"></ol>
   <div class="g3"><button id="toFin">パットへ</button><button id="undo">1つ戻す</button><button id="menu">メニュー</button></div>
-  <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）<br>バンカー・池は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>を加工して作成。撮影後に変わった所があるかもしれません</footer>
+  <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）<br>バンカー・池は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>を加工して作成。高低差は同じく地理院タイル（標高タイル）をもとに計算。撮影後に変わった所があるかもしれません</footer>
 </main>
 <main id="more" hidden>
   <header><button id="back" aria-label="戻る"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button><h1>メニュー</h1><span></span></header>
   <p id="off" class="warn"></p>
+  <p id="demS" class="warn"></p>
   <h2>杭・T9と比べる</h2>
-  <p>いまのホールのグリーン中央までの数字を入れます。</p>
+  <p>いまのホールのグリーン中央までの、高低差を入れない数字を入れます。</p>
   <p id="cmpNow"></p>
   <label for="t9" class="sub">T9の数字（ヤード）</label><input id="t9" type="number" inputmode="numeric" min="1" max="700">
   <label for="pole" class="sub">杭の数字（あれば）</label><input id="pole" type="number" inputmode="numeric" min="1" max="700">
@@ -133,7 +136,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   <button class="go" id="exp">書き出す</button>
   <button id="copy">文字でコピーする</button>
   <h2>競技モード</h2>
-  <p>競技では、残りの早見表と★印を隠し、距離だけを表示します。</p>
+  <p>競技では、残りの早見表と★印、高低差を隠し、距離だけを表示します。</p>
   <button id="comp"></button>
   <h2>残したい距離</h2>
   <p>この距離が残る番手に★を付けます。</p>
@@ -149,6 +152,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
 <div id="toast" role="status" hidden></div>
 <script src="course.js"></script>
 <script src="hazards.js"></script>
+<script src="elevation.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

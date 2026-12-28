@@ -10,3 +10,5 @@
 `course.js` は © OpenStreetMap contributors のデータを加工したもので、[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/) で提供されます。詳しくは <https://www.openstreetmap.org/copyright>
 
 `hazards.js`（バンカー・池・クリーク）は、国土地理院の[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（写真）を加工して作成しました。撮影後に形が変わっている可能性があります。
+
+高低差は、アプリが[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（標高タイル、1mメッシュ）を国土地理院のサーバーから直接読み込み、端末の中で計算します。このリポジトリに標高データは含みません。
