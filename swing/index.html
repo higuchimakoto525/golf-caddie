@@ -18,7 +18,10 @@ button,select,.file,input{font:inherit;font-weight:800;color:#10201a;background:
 #still{width:100%;border-radius:20px;background:#e4ede8;display:block;max-height:56vh;object-fit:contain}
 .num{background:#10201a;color:#fff;border-radius:18px;padding:10px 16px}.num b{display:block;font-size:21px;line-height:30px}.num span{font-size:15px}
 .row{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;font-weight:500}.row img{width:58px;height:78px;object-fit:cover;border-radius:10px;background:#c3d1ca}.row b{display:block}
-#seek{padding:0;background:none;accent-color:#1f5c3a;min-height:44px}
+#fw{padding:0;background:none;accent-color:#1f5c3a;min-height:44px}
+#drill{background:#10201a;color:#fff;border-radius:18px;padding:12px 16px}#drill h2{margin:0 0 6px;color:#d2ffb8}#drill ol{margin:0 0 8px;padding-left:24px;display:flex;flex-direction:column;gap:6px}
+.fh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fh b{font-size:20px}.fb{display:grid;grid-template-columns:1fr 2fr;gap:8px}.fb button{min-height:68px;font-size:19px;user-select:none;-webkit-user-select:none}
+summary{min-height:44px;padding:10px 0;font-weight:800}
 .ls b{display:block}textarea{font:inherit;color:inherit;width:100%;background:#fff;border:2px solid #a9bdb2;border-radius:16px;padding:10px 12px;resize:vertical}#reply,#ans{background:#e4ede8!important}
 .ls{margin:0;padding:12px 16px 12px 34px;background:#eef6d8;border-radius:18px;display:flex;flex-direction:column;gap:6px}
 #est b{font-size:44px;line-height:52px}
@@ -49,17 +52,20 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
     <p class="note" id="dirT"></p><div class="g3" id="dir"><button data-d="左">左</button><button data-d="真っすぐ">真っすぐ</button><button data-d="右">右</button></div>
   </section>
   <section id="form" hidden style="display:flex;flex-direction:column;gap:10px">
+    <div id="film" style="display:flex;flex-direction:column;gap:8px">
+      <div class="fh"><b id="fName"></b><span id="fTilt"></span><span id="fNo"></span></div>
+      <canvas id="still" role="img" aria-label="いまのコマ"></canvas>
+      <div class="fb"><button id="fPrev">1コマ戻る</button><button id="fNext" class="go">1コマ進む</button></div>
+      <input type="range" id="fw" min="0" value="0" aria-label="コマを大きく動かす">
+      <details id="marks"><summary>場面がずれている時</summary><p class="note">合うコマまで動かして、押します。</p><div class="g3" id="mk"><button data-k="0">構え</button><button data-k="1">一番上</button><button data-k="2">当たる所</button></div></details>
+    </div>
     <h2>スイングのコメント</h2><ul id="talk" class="ls"></ul>
+    <div id="drill" hidden><h2 id="drillT"></h2><ol id="drillS"></ol><p id="drillG"></p></div>
     <h2>どんなイメージで打った？</h2><textarea id="image" rows="3" aria-label="打った時のイメージ" placeholder="例：両ひざを均等に曲げて、左への傾きを抑える"></textarea>
     <div id="replyBox" hidden><h2 style="margin-bottom:8px">イメージをふまえたアドバイス</h2><ul id="reply" class="ls"></ul></div>
     <h2>質問する</h2><textarea id="ask" rows="2" aria-label="質問" placeholder="例：バックスイングで手元が前に出ていない？"></textarea>
     <div id="ansBox" hidden><ul id="ans" class="ls"></ul></div>
     <button id="copy">数字と質問をコピーする</button>
-    <div class="g3" id="tabs"></div>
-    <img id="still" alt="体の線を引いた画像">
-    <label id="seekL" class="note">場面を大きく動かす<input type="range" id="seek" min="0" step="0.01"></label>
-    <div class="g2" id="step"><button data-s="-1">少し前へ戻す</button><button data-s="1">少し先へ進める</button></div>
-    <div class="g2" id="nums"></div>
     <div id="cmp"></div>
   </section>
   <button id="good" class="good">良い球にする</button>
