@@ -121,7 +121,7 @@ async function analyse(file) {
       if (b) T[k] = b.t; $('bar').value = 85 + k * 5; }
     const sc = []; for (const t of T) { const f = await frame(t, true); if (id !== run) return; sc.push({ t, img: draw(f), m: measure(f.L) }); }
     cur.sc = sc; cur.live = true; cur.hand = cur.view === 'back' && auto ? hands(all, T) : null; cur.line = series(all); cur.rise = cur.view === 'back' && auto ? rising(all, T) : null; cur.est = null; cur.why = '';
-    if (cur.view === 'back') { say('球を追っています'); $('bar').value = 95; const s = cur, r = await flight(T[2], id); if (id !== run) return; if (r.yd) { s.est = r; s.dir = Math.abs(r.side) < r.yd * .04 ? '真っすぐ' : r.side < 0 ? '左' : '右'; } else s.why = r.why; }
+    if (cur.view === 'back') { say('球を追っています'); $('bar').value = 95; const s = cur, r = await flight(T[2], id); if (id !== run) return; if (r.yd) { s.est = r; if (!s.dir) s.dir = Math.abs(r.side) < r.yd * .04 ? '真っすぐ' : r.side < 0 ? '左' : '右'; } else s.why = r.why; }
     say('コマ送りを準備しています'); $('bar').value = 97; if (!await makeFilm(auto ? T : null, id)) return;
     $('bar').hidden = true;
     say(auto ? '' : '3つの場面を自動で見つけられませんでした。コマを動かし、「場面がずれている時」のボタンで決めてください。'); showShot();
@@ -207,7 +207,7 @@ function memo(s) {
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 function showShot() {
   const s = cur; $('home').hidden = true; $('shot').hidden = false; $('ttl').textContent = s.club + '　' + (s.place === 'range' ? '練習場' : '家のネット');
-  $('form').hidden = !s.sc; $('marks').hidden = !s.live;
+  $('form').hidden = !s.sc; $('marks').hidden = !s.live; $('againL').hidden = !!s.live || !s.old || !$('bar').hidden || !!(film && film[0].b);
   if (s.sc) {
     $('film').hidden = !film; if (film) showFrame();
     $('talk').replaceChildren(...talk(s).map(t => { const l = el('li'); l.append(el('span', t.now), el('b', '→ ' + t.tip)); return l; })); const D = drillOf(s); $('drill').hidden = !D; if (D) { $('drillT').textContent = 'まず1つだけ：' + D.t; $('drillS').replaceChildren(...D.s.map(t => el('li', t))); $('drillG').textContent = '直った目安：' + D.g; }
@@ -237,7 +237,7 @@ function showFrame() {
 }
 function go(d) { if (!film) return; at = Math.max(0, Math.min(film.length - 1, at + d)); showFrame(); }
 async function openShot(s) {
-  cur = { ...s }; if (s.sc) { let f = null; try { f = await store('readonly', o => o.get(s.id), 'films'); } catch (e) {} await setFilm(f ? f.F : s.sc.map(x => ({ t: x.t, src: x.img }))); at = near(s.sc[0].t); } else await setFilm(null);
+  cur = { ...s, old: true }; if (s.sc) { let f = null; try { f = await store('readonly', o => o.get(s.id), 'films'); } catch (e) {} await setFilm(f ? f.F : s.sc.map(x => ({ t: x.t, src: x.img }))); at = near(s.sc[0].t); } else await setFilm(null);
   showShot(); scrollTo(0, 0);
 }
 function showReply() { for (const [box, ul, r] of [['replyBox', 'reply', reply(cur, cur.image, false)], ['ansBox', 'ans', reply(cur, cur.ask, true)]]) { $(box).hidden = !r.length; $(ul).replaceChildren(...r.map(t => el('li', t))); } }
@@ -258,6 +258,7 @@ for (const b of $('place').children) b.onclick = () => { set.place = b.dataset.p
 for (const b of $('view').children) b.onclick = () => { set.view = b.dataset.v; keep(); showHome(); };
 const start = () => { setFilm(null); cur = { id: Date.now(), ...set, yd: null, dir: '', good: false }; showShot(); scrollTo(0, 0); };
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { start(); analyse(f); } };
+$('again').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && cur) { $('againL').hidden = true; scrollTo(0, 0); analyse(f).then(() => { if (cur && cur.live) say('コマ送りできるようになりました。残すには、一番下の「保存する」を押してください。'); else if (cur) $('againL').hidden = false; }); } };
 $('plain').onclick = start;
 $('fNext').onclick = () => go(1); $('fPrev').onclick = () => go(-1); $('fw').oninput = e => { at = +e.target.value; showFrame(); };
 let busy = false, want = null;
@@ -273,7 +274,7 @@ $('yd').oninput = e => { cur.yd = +e.target.value || null; };
 for (const b of document.querySelectorAll('[data-y]')) b.onclick = () => { cur.yd = cur.yd == null ? (est(cur) ?? YD[cur.club]) : Math.max(0, cur.yd + +b.dataset.y); $('yd').value = cur.yd; };
 for (const b of $('dir').children) b.onclick = () => { cur.dir = cur.dir === b.dataset.d ? '' : b.dataset.d; showShot(); };
 $('good').onclick = () => { cur.good = !cur.good; showShot(); };
-$('save').onclick = async () => { const s = { ...cur }, F = cur.live && film && film[0].b ? film.map(f => ({ t: f.t, b: f.b })) : null; delete s.live; try { await store('readwrite', o => o.put(s)); if (F) await store('readwrite', o => o.put({ id: s.id, F }), 'films').catch(() => {}); scrollTo(0, 0); showHome(); } catch (e) { say('保存できませんでした。端末の空き容量を確かめてください。'); scrollTo(0, 0); } };
+$('save').onclick = async () => { const s = { ...cur }, F = cur.live && film && film[0].b ? film.map(f => ({ t: f.t, b: f.b })) : null; delete s.live; delete s.old; try { await store('readwrite', o => o.put(s)); if (F) await store('readwrite', o => o.put({ id: s.id, F }), 'films').catch(() => {}); scrollTo(0, 0); showHome(); } catch (e) { say('保存できませんでした。端末の空き容量を確かめてください。'); scrollTo(0, 0); } };
 $('del').onclick = async () => { if (!confirm('この球を消しますか？元に戻せません。')) return; try { const x = cur.id; await store('readwrite', o => o.delete(x)); await store('readwrite', o => o.delete(x), 'films'); } catch (e) {} scrollTo(0, 0); showHome(); };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
