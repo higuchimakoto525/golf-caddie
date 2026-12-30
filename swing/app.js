@@ -90,6 +90,21 @@ const el = (t, x) => { const e = document.createElement(t); if (x != null) e.tex
 const side = (v, a, b, u) => Math.abs(v) < .5 ? '0' + u : (v > 0 ? a : b) + Math.round(Math.abs(v)) + u;
 const fmt = { tilt: (v, w) => w === 'front' ? side(v, '左足側へ', '右足側へ', '度') : Math.round(Math.abs(v)) + '度', head: (v, w) => w === 'front' ? side(v, '左足側へ', '右足側へ', 'cm') : side(v, '画面の右へ', '画面の左へ', 'cm') };
 const val = (s, k) => { const a = s.sc && s.sc[0].m, m = s.sc && s.sc[k].m; return m ? { tilt: s.view === 'front' ? m.tilt : Math.abs(m.tilt), head: a ? m.head - a.head : null } : null; };
+// 測った数字から分かることだけを言葉にする。角度は数度ずれるので、小さな差は言わない
+function talk(s) {
+  const o = [], v = [0, 1, 2].map(k => val(s, k)); if (!v[1] || !v[2]) return ['体の線が見つからない場面があります。場面を動かすか、全身が入るように撮り直してください。'];
+  const G = shots.filter(x => x.good && x.id !== s.id && x.club === s.club && x.view === s.view && x.place === s.place), g = k => { const a = G.map(x => val(x, k)).filter(Boolean), q = a.filter(x => x.head != null); return a.length ? { tilt: avg(a.map(x => x.tilt)), head: q.length ? avg(q.map(x => x.head)) : null } : null; };
+  if (G.length) { let n = 0; for (const k of [1, 2]) { const b = g(k); if (!b) continue;
+      if (Math.abs(v[k].tilt - b.tilt) >= 5) { n++; o.push(`${NAMES[k]}の${s.view === 'front' ? '背骨の傾き' : '前傾'}が、良い球と${Math.round(Math.abs(v[k].tilt - b.tilt))}度違います（今回${fmt.tilt(v[k].tilt, s.view)}、良い球${fmt.tilt(b.tilt, s.view)}）。`); }
+      if (v[k].head != null && b.head != null && Math.abs(v[k].head - b.head) >= 4) { n++; o.push(`${NAMES[k]}の頭の位置が、良い球より${fmt.head(v[k].head - b.head, s.view)}ずれています。`); } }
+    if (!n) o.push('良い球の時と、形はほぼ同じです。'); }
+  const m = [1, 2].filter(k => v[k].head != null && Math.abs(v[k].head) >= 5);
+  if (m.length) for (const k of m) o.push(`${NAMES[k]}で、頭が構えより${fmt.head(v[k].head, s.view)}動いています。`); else if (v[1].head != null) o.push('頭はほとんど動いていません。');
+  if (s.view === 'front') { o.push(`背骨は、一番上で${fmt.tilt(v[1].tilt, 'front')}、当たる所で${fmt.tilt(v[2].tilt, 'front')}です。`);
+    if (v[1].tilt >= 3) o.push('一番上は、真っすぐか少し右足側が一般的な目安です。良い球が出ているなら、直さなくて大丈夫です。'); }
+  else if (v[0]) { const d = v[2].tilt - v[0].tilt; o.push(d <= -6 ? `当たる所で、構えより体が${Math.round(-d)}度起きています。` : d >= 6 ? `当たる所で、構えより${Math.round(d)}度深く前に傾いています。` : '構えの前傾が、当たる所まで保てています。'); }
+  return o;
+}
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 function showShot() {
   const s = cur; $('home').hidden = true; $('shot').hidden = false; $('ttl').textContent = s.club + '　' + (s.place === 'range' ? '練習場' : '家のネット');
@@ -97,6 +112,7 @@ function showShot() {
   if (s.live) { $('seek').max = V.duration; $('seek').value = s.sc[scene].t; }
   if (s.sc) {
     $('tabs').replaceChildren(...NAMES.map((n, i) => btn(n, () => { scene = i; showShot(); }, i === scene))); $('still').src = s.sc[scene].img;
+    $('talk').replaceChildren(...talk(s).map(t => el('li', t)));
     const m = val(s, scene), N = [];
     const box = (t, x) => { const d = el('div'); d.className = 'num'; d.append(el('span', t), el('b', x)); N.push(d); };
     if (m) { box(s.view === 'front' ? '背骨の傾き' : '前傾の角度', fmt.tilt(m.tilt, s.view)); if (scene && m.head != null) box('頭の動き（目安）', fmt.head(m.head, s.view)); } else box('体の線', '見つかりません');
@@ -107,7 +123,7 @@ function showShot() {
       r(NAMES[scene], 'この球', '良い球' + G.length + '球の平均', 1); r(s.view === 'front' ? '背骨' : '前傾', fmt.tilt(m.tilt, s.view), fmt.tilt(avg(G.map(x => x.tilt)), s.view));
       const H = G.filter(x => x.head != null); if (scene && m.head != null && H.length) r('頭の動き', fmt.head(m.head, s.view), fmt.head(avg(H.map(x => x.head)), s.view)); $('cmp').replaceChildren(t); }
   }
-  const rg = s.place === 'range'; $('ydbox').hidden = !rg; $('netnote').hidden = rg; $('dirT').textContent = rg ? '球の方向' : '出だしの方向（見た感じ）';
+  const rg = s.place === 'range'; $('ydbox').hidden = !rg; $('netnote').hidden = rg; $('netnote').textContent = `この球の飛距離は、まだ動画から測れません。ふだんの${s.club}は${YD[s.club]}yです。`; $('dirT').textContent = rg ? '球の方向（見た通りに押す）' : '出だしの方向（見た感じ）';
   if (document.activeElement !== $('yd')) $('yd').value = s.yd ?? '';
   for (const b of $('dir').children) b.classList.toggle('on', b.dataset.d === s.dir);
   $('good').classList.toggle('on', !!s.good); $('good').textContent = s.good ? '★ 良い球' : '良い球にする';
