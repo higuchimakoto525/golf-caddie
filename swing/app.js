@@ -94,6 +94,7 @@ async function flight(t, id) {
     if (G.length < 35) return { why: '当たった後の動画が短くて、球を追えませんでした。打ってから3秒ほど残してください。' };
     await new Promise(r => setTimeout(r, 30));
     const r = track(G, W, H, foot, g); if (!r) return { why: '球を追えませんでした。後ろから、スロー（240fps）で、置いた球と空が両方入るように撮ってください。' };
+    const O = shake(G, W, H, foot, g); if (O) r.P.forEach(p => { p.x -= O[p.i][0]; p.y -= O[p.i][1]; });
     return trajectory(r.P, r.rest, W, H, cur.club) || { why: '球は見えましたが、速さを計算できませんでした。スロー（240fps）で撮ってください。' };
   } catch (e) { return { why: '球を追う計算が止まりました。（' + (e.message || e) + '）' }; }
 }

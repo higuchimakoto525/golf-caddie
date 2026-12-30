@@ -87,3 +87,16 @@ function track(G, W, H, foot, leg) {
   if (!best || best.P.length < 25) return null;
   return { P: best.P, rest: { x: best.r.x, y: best.r.y, d: .93 * Math.sqrt(4 * best.r.n / Math.PI) } };
 }
+// 手持ちの揺れ。体の外の動かない模様を最初のコマと比べ、各コマのずれ（px）を返す
+function shake(G, W, H, foot, leg) {
+  const r = Math.round(16 * W / 720), S = 4, A = G[0], C = [], x0 = foot[0] - leg * .75, x1 = foot[0] + leg * .7;
+  for (let y = Math.round(H * .13); y < H * .67; y += r) for (let x = r + 24; x < W - r - 24; x += r) { if (x > x0 && x < x1) continue; let a = 0, b = 0;
+    for (let v = -r; v < r; v += 2) for (let u = -r; u < r; u += 2) { const k = (y + v) * W + x + u; a += Math.min(40, Math.abs(A[k + 1] - A[k - 1])); b += Math.min(40, Math.abs(A[k + W] - A[k - W])); } C.push({ x, y, q: Math.min(a, b) }); }
+  C.sort((p, q) => q.q - p.q); const T = []; for (const c of C) { if (T.length >= 24 || c.q < 250) break; if (T.every(t => Math.abs(t.x - c.x) + Math.abs(t.y - c.y) > 2 * r)) T.push(c); }
+  if (T.length < 5) return null; const O = [[0, 0]]; let X = 0, Y = 0; const med = a => a.sort((p, q) => p - q)[a.length >> 1];
+  for (let i = 1; i < G.length; i++) { const B = G[i], cx = Math.round(X), cy = Math.round(Y), D = [];
+    for (const t of T) { const e = []; let m = Infinity, mu = 0, mv = 0; for (let v = -S; v <= S; v++) for (let u = -S; u <= S; u++) { let s = 0; const yy = t.y + cy + v, xx = t.x + cx + u; if (yy - r < 0 || yy + r >= H || xx - r < 0 || xx + r >= W) s = 1e9; else for (let q = -r; q < r; q += 2) { let k = (t.y + q) * W + t.x - r, j = (yy + q) * W + xx - r; for (let p = -r; p < r; p += 2, k += 2, j += 2) { const d = A[k] - B[j]; s += d < 0 ? -d : d; } } e.push(s); if (s < m) { m = s; mu = u; mv = v; } }
+      const at = (u, v) => e[(v + S) * (2 * S + 1) + u + S], sub = (a, b, c) => a + c - 2 * b > 0 ? (a - c) / (2 * (a + c - 2 * b)) : 0; if (Math.abs(mu) < S && Math.abs(mv) < S) D.push([cx + mu + sub(at(mu - 1, mv), m, at(mu + 1, mv)), cy + mv + sub(at(mu, mv - 1), m, at(mu, mv + 1))]); }
+    if (D.length >= 5) { X = med(D.map(d => d[0])); Y = med(D.map(d => d[1])); } O.push([X, Y]); }
+  return O;
+}
