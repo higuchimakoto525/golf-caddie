@@ -1,0 +1,2 @@
+@mediapipe/pose 0.5.1675469404 (Google, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0) を変更せずに置いています。
+https://www.npmjs.com/package/@mediapipe/pose

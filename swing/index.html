@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>スイング</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="スイング"><meta name="theme-color" content="#ffffff">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:#10201a;font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;font-size:17px;line-height:25px;touch-action:manipulation}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;gap:12px}
+h1{font-size:27px;line-height:35px;margin:0}h2{font-size:19px;line-height:26px;margin:10px 0 0}p{margin:0}
+button,select,.file,input{font:inherit;font-weight:800;color:#10201a;background:#e4ede8;border:0;border-radius:16px;min-height:54px;padding:8px 12px;width:100%}
+.on{background:#10201a;color:#fff}.go{background:#1f5c3a;color:#fff}.good.on{background:#1f5c3a}
+.g2,.g3{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.file{display:flex;align-items:center;justify-content:center;min-height:92px;font-size:24px;border-radius:22px;position:relative}
+.file input{position:absolute;inset:0;opacity:0;height:100%}.file:focus-within{outline:3px solid #7db08f}
+.note{font-size:15px;line-height:22px;color:#33473e}
+#still{width:100%;border-radius:20px;background:#e4ede8;display:block;max-height:56vh;object-fit:contain}
+.num{background:#10201a;color:#fff;border-radius:18px;padding:10px 16px}.num b{display:block;font-size:23px;line-height:32px;white-space:nowrap}.num span{font-size:15px}
+.row{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;font-weight:500}.row img{width:58px;height:78px;object-fit:cover;border-radius:10px;background:#c3d1ca}.row b{display:block}
+#yd{font-size:32px;text-align:center}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 0;border-top:1px solid #c3d1ca;text-align:right;font-weight:500}td:first-child,th:first-child{text-align:left}th{font-size:14px;border:0}
+progress{width:100%;height:16px;accent-color:#1f5c3a}
+#msg{background:#fff1d6;border-radius:14px;padding:10px 14px}
+</style></head><body>
+<main id="home">
+  <h1>スイング</h1>
+  <div class="g2" id="place"><button data-p="range">練習場</button><button data-p="net">家のネット</button></div>
+  <label>クラブ<select id="club"></select></label>
+  <div class="g2" id="view"><button data-v="back">後ろから</button><button data-v="front">正面から</button></div>
+  <label class="file go">動画を選ぶ<input type="file" id="file" accept="video/*"></label>
+  <p class="note">先にカメラの「スロー」で1球だけ撮り、構えから振り終わりまでに短く切っておきます。動画はこの端末の中だけで測り、外へは送りません。</p>
+  <button id="plain">動画なしで1球記録する</button>
+  <section id="sum"></section>
+  <h2 id="lh">今までの球</h2><div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
+</main>
+<main id="shot" hidden>
+  <h1 id="ttl"></h1>
+  <p id="msg" role="status" hidden></p><progress id="bar" max="100" value="0" hidden></progress>
+  <section id="form" hidden style="display:flex;flex-direction:column;gap:10px">
+    <div class="g3" id="tabs"></div>
+    <img id="still" alt="体の線を引いた画像">
+    <div class="g2" id="step"><button data-s="-1">少し前へ戻す</button><button data-s="1">少し先へ進める</button></div>
+    <div class="g2" id="nums"></div>
+    <div id="cmp"></div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:10px">
+    <h2>この球の結果</h2>
+    <div id="ydbox"><p class="note">着地点（ヤード）</p><div class="g3"><button data-y="-5">−5</button><input id="yd" type="number" inputmode="numeric" min="0" max="400" aria-label="着地点のヤード"><button data-y="5">＋5</button></div></div>
+    <p class="note" id="netnote">家のネットの推定飛距離は、まだ入っていません。</p>
+    <p class="note" id="dirT"></p><div class="g3" id="dir"><button data-d="左">左</button><button data-d="真っすぐ">真っすぐ</button><button data-d="右">右</button></div>
+    <button id="good" class="good">良い球にする</button>
+    <button id="save" class="go">保存する</button><button id="del">この球を消す</button>
+  </section>
+</main>
+<video id="v" muted playsinline preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none"></video>
+<script src="pose/pose.js"></script><script src="app.js"></script>
+</body></html>

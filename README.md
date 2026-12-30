@@ -12,3 +12,7 @@
 `hazards.js`（バンカー・池・クリーク）は、国土地理院の[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（写真）を加工して作成しました。撮影後に形が変わっている可能性があります。
 
 高低差は、アプリが[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)（標高タイル、1mメッシュ）を国土地理院のサーバーから直接読み込み、端末の中で計算します。このリポジトリに標高データは含みません。
+
+## スイング
+
+`swing/` は、練習場と家のネット用のスイング記録アプリです。動画は端末の中だけで処理し、送信しません。体の線は [@mediapipe/pose](https://www.npmjs.com/package/@mediapipe/pose)（Apache License 2.0）で測ります。
