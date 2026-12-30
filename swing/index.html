@@ -28,7 +28,7 @@ summary{min-height:44px;padding:10px 0;font-weight:800}
 #yd{font-size:32px;text-align:center}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 0;border-top:1px solid #c3d1ca;text-align:right;font-weight:500}td:first-child,th:first-child{text-align:left}th{font-size:14px;border:0}
 progress{width:100%;height:16px;accent-color:#1f5c3a}
-#msg{background:#fff1d6;border-radius:14px;padding:10px 14px}
+.warnb,#msg{background:#fff1d6;border-radius:14px;padding:10px 14px}
 </style></head><body>
 <main id="home">
   <h1>スイング</h1>
@@ -40,9 +40,12 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
   <button id="plain">動画なしで1球記録する</button>
   <section id="sum"></section>
   <h2 id="lh">今までの球</h2><div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
+  <p class="note">第9版</p>
 </main>
 <main id="shot" hidden>
   <h1 id="ttl"></h1>
+  <p id="few" class="warnb" hidden>この球は、画像が3枚しか残っていません。同じ動画を選び直すと、細かいコマ送りと、飛距離・方向が出ます。</p>
+  <label class="file go" id="againL" hidden style="min-height:72px;font-size:20px">この球の動画を選び直す<input type="file" id="again" accept="video/*"></label>
   <p id="msg" role="status" hidden></p><progress id="bar" max="100" value="0" hidden></progress>
   <section style="display:flex;flex-direction:column;gap:10px">
     <h2>飛距離と方向</h2>
@@ -51,13 +54,13 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
     <p class="note" id="netnote"></p>
     <p class="note" id="dirT"></p><div class="g3" id="dir"><button data-d="左">左</button><button data-d="真っすぐ">真っすぐ</button><button data-d="右">右</button></div>
   </section>
-  <label class="file" id="againL" hidden style="min-height:72px;font-size:19px;text-align:center">この球の動画を選び直す<br>（コマ送りできるようになります）<input type="file" id="again" accept="video/*"></label>
   <section id="form" hidden style="display:flex;flex-direction:column;gap:10px">
     <div id="film" style="display:flex;flex-direction:column;gap:8px">
       <div class="fh"><b id="fName"></b><span id="fTilt"></span><span id="fNo"></span></div>
       <canvas id="still" role="img" aria-label="いまのコマ"></canvas>
-      <div class="fb"><button id="fPrev">1コマ戻る</button><button id="fNext" class="go">1コマ進む</button></div>
-      <input type="range" id="fw" min="0" value="0" aria-label="コマを大きく動かす">
+      <div class="g3" id="three" hidden><button data-k="0">構え</button><button data-k="1">一番上</button><button data-k="2">当たる所</button></div>
+      <div id="fNav"><div class="fb"><button id="fPrev">1コマ戻る</button><button id="fNext" class="go">1コマ進む</button></div>
+      <input type="range" id="fw" min="0" value="0" aria-label="コマを大きく動かす"></div>
       <details id="marks"><summary>場面がずれている時</summary><p class="note">合うコマまで動かして、押します。</p><div class="g3" id="mk"><button data-k="0">構え</button><button data-k="1">一番上</button><button data-k="2">当たる所</button></div></details>
     </div>
     <h2>スイングのコメント</h2><ul id="talk" class="ls"></ul>
