@@ -18,6 +18,7 @@ button,select,.file,input{font:inherit;font-weight:800;color:#10201a;background:
 #still{width:100%;border-radius:20px;background:#e4ede8;display:block;max-height:56vh;object-fit:contain}
 .num{background:#10201a;color:#fff;border-radius:18px;padding:10px 16px}.num b{display:block;font-size:23px;line-height:32px;white-space:nowrap}.num span{font-size:15px}
 .row{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;font-weight:500}.row img{width:58px;height:78px;object-fit:cover;border-radius:10px;background:#c3d1ca}.row b{display:block}
+#seek{padding:0;background:none;accent-color:#1f5c3a;min-height:44px}
 #yd{font-size:32px;text-align:center}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 0;border-top:1px solid #c3d1ca;text-align:right;font-weight:500}td:first-child,th:first-child{text-align:left}th{font-size:14px;border:0}
 progress{width:100%;height:16px;accent-color:#1f5c3a}
@@ -29,7 +30,7 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
   <label>クラブ<select id="club"></select></label>
   <div class="g2" id="view"><button data-v="back">後ろから</button><button data-v="front">正面から</button></div>
   <label class="file go">動画を選ぶ<input type="file" id="file" accept="video/*"></label>
-  <p class="note">先にカメラの「スロー」で1球だけ撮り、構えから振り終わりまでに短く切っておきます。動画はこの端末の中だけで測り、外へは送りません。</p>
+  <p class="note">先にカメラの「スロー」で1球だけ撮り、1分半までに切っておきます（短いほど早く終わります）。動画はこの端末の中だけで測り、外へは送りません。</p>
   <button id="plain">動画なしで1球記録する</button>
   <section id="sum"></section>
   <h2 id="lh">今までの球</h2><div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -40,6 +41,7 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
   <section id="form" hidden style="display:flex;flex-direction:column;gap:10px">
     <div class="g3" id="tabs"></div>
     <img id="still" alt="体の線を引いた画像">
+    <label id="seekL" class="note">場面を大きく動かす<input type="range" id="seek" min="0" step="0.01"></label>
     <div class="g2" id="step"><button data-s="-1">少し前へ戻す</button><button data-s="1">少し先へ進める</button></div>
     <div class="g2" id="nums"></div>
     <div id="cmp"></div>

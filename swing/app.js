@@ -39,6 +39,14 @@ function pick(F) {
   let ad = 0; const base = Math.min(...s.slice(0, top + 1).map(x => x.h)); for (let j = 0; j < top; j++) if (s[j].h <= base + R * .08) ad = j;
   return [s[ad].t, s[top].t, s[imp].t];
 }
+// 手が高い時間が短ければ（約1.2秒以内）、その始まりの時刻を返す
+function fast(F) {
+  const g = F.filter(f => f.L).map(f => ({ t: f.t, h: hand(f.L) })); if (g.length < 8) return null;
+  const hs = g.map(x => x.h).sort((a, b) => a - b), lo = hs[Math.floor(hs.length * .1)], R = hs[hs.length - 1] - lo; if (R < .35) return null;
+  const i = g.findIndex(x => x.h > lo + R * .6); if (i < 1) return null;
+  let a = i; while (a > 0 && g[a - 1].h > lo + R * .2) a--; // 上がり始めてから高くなるまでが速いか
+  return g[i].t - g[a].t <= .8 ? g[i].t : null;
+}
 function draw(f) {
   const c = document.createElement('canvas'), k = Math.min(1, 560 / CV.width); c.width = CV.width * k; c.height = CV.height * k;
   const x = c.getContext('2d'); x.drawImage(CV, 0, 0, c.width, c.height);
@@ -59,18 +67,21 @@ async function analyse(file) {
     if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(file);
     await new Promise((ok, ng) => { const h = setTimeout(() => ng(Error('load')), 30000); V.onloadeddata = () => { clearTimeout(h); ok(); }; V.onerror = () => { clearTimeout(h); ng(Error('load')); }; V.src = url; V.load(); V.play().then(() => V.pause()).catch(() => {}); });
     V.pause(); if (!isFinite(V.duration) || !V.videoWidth) throw Error('load');
-    if (V.duration > 40) return bad('動画が長すぎます（' + Math.round(V.duration) + '秒）。1球だけに短く切って、選び直してください。');
-    const n = Math.min(90, Math.max(40, Math.round(V.duration * 8))), F = [];
-    for (let i = 0; i < n; i++) { F.push(await frame(V.duration * (i + .5) / n, i === 0)); if (id !== run) return; if (!i) say('測っています'); $('bar').value = i / n * 85; }
-    let T = pick(F);
+    if (V.duration > 95) return bad('動画が長すぎます（' + Math.round(V.duration) + '秒）。1分半までに切って、選び直してください。');
+    const scan = async (from, to, n, p0, p1) => { const F = []; for (let i = 0; i < n; i++) { F.push(await frame(from + (to - from) * (i + .5) / n, i === 0)); if (id !== run) return null; $('bar').value = p0 + (p1 - p0) * i / n; } return F; };
+    say('測っています。画面を開いたままお待ちください');
+    const n = Math.round(Math.min(240, Math.max(40, V.duration * 4, Math.min(90, V.duration * 8)))), F = await scan(0, V.duration, n, 0, 65); if (!F) return;
+    let T = pick(F), st = V.duration / n;
+    const w = fast(F); // 普通の速さの動画は一瞬で終わるので、その前後だけを細かく見る
+    if (w != null) { const A = Math.max(0, w - 1.8), B = Math.min(V.duration, w + 1.8), m = Math.round((B - A) * 20), F2 = await scan(A, B, m, 65, 85); if (!F2) return; const q = pick(F2); if (q) { T = q; st = (B - A) / m; } }
     const auto = !!T; T = T || [V.duration * .08, V.duration * .5, V.duration * .7];
     if (auto) for (const k of [1, 2]) { // 前後を細かく見直す
-      const st = V.duration / n; let b = null;
+      let b = null;
       for (let j = -4; j <= 4; j++) { const f = await frame(T[k] + st * j / 4, j === -4); if (id !== run) return; if (f.L) { const h = hand(f.L) * (k === 1 ? 1 : -1); if (!b || h > b.h + .01) b = { h, t: f.t }; } }
       if (b) T[k] = b.t; $('bar').value = 85 + k * 5; }
     const sc = []; for (const t of T) { const f = await frame(t, true); if (id !== run) return; sc.push({ t, img: draw(f), m: measure(f.L) }); }
     cur.sc = sc; cur.live = true; $('bar').hidden = true; scene = 1;
-    say(auto ? '' : '3つの場面を自動で見つけられませんでした。「少し前へ」「少し先へ」で合わせてください。'); showShot();
+    say(auto ? '' : '3つの場面を自動で見つけられませんでした。下のつまみと「少し前へ」「少し先へ」で合わせてください。'); showShot();
   } catch (e) { bad(e.message === 'load' ? 'この動画を開けませんでした。結果だけ記録できます。' : 'この端末では体の線を測れませんでした。結果だけ記録できます。（' + (e.message || e) + '）'); }
 }
 // ---- 画面
@@ -82,7 +93,8 @@ const val = (s, k) => { const a = s.sc && s.sc[0].m, m = s.sc && s.sc[k].m; retu
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 function showShot() {
   const s = cur; $('home').hidden = true; $('shot').hidden = false; $('ttl').textContent = s.club + '　' + (s.place === 'range' ? '練習場' : '家のネット');
-  $('form').hidden = !s.sc; $('step').hidden = !s.live;
+  $('form').hidden = !s.sc; $('step').hidden = $('seekL').hidden = !s.live;
+  if (s.live) { $('seek').max = V.duration; $('seek').value = s.sc[scene].t; }
   if (s.sc) {
     $('tabs').replaceChildren(...NAMES.map((n, i) => btn(n, () => { scene = i; showShot(); }, i === scene))); $('still').src = s.sc[scene].img;
     const m = val(s, scene), N = [];
@@ -118,8 +130,13 @@ for (const b of $('view').children) b.onclick = () => { set.view = b.dataset.v; 
 const start = () => { cur = { id: Date.now(), ...set, yd: null, dir: '', good: false }; showShot(); scrollTo(0, 0); };
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { start(); analyse(f); } };
 $('plain').onclick = start;
-let busy = false;
-for (const b of $('step').children) b.onclick = async () => { if (busy || !cur.live) return; busy = true; const s = cur, k = scene; try { const t = Math.max(0, Math.min(V.duration - .02, s.sc[k].t + b.dataset.s / 30)), f = await frame(t, true); if (cur === s) { s.sc[k] = { t, img: draw(f), m: measure(f.L) }; showShot(); } } finally { busy = false; } };
+let busy = false, want = null;
+async function move(t) { // 場面の時刻を変えて測り直す。動かしている間は最後の位置だけを使う
+  want = t; if (busy || !cur.live) return; busy = true; const s = cur, k = scene;
+  try { while (want != null && cur === s && scene === k) { const x = Math.max(0, Math.min(V.duration - .02, want)); want = null; const f = await frame(x, true); if (cur === s) { s.sc[k] = { t: x, img: draw(f), m: measure(f.L) }; showShot(); } } } finally { busy = false; want = null; }
+}
+for (const b of $('step').children) b.onclick = () => move(cur.sc[scene].t + b.dataset.s / 30);
+$('seek').onchange = e => move(+e.target.value);
 $('yd').oninput = e => { cur.yd = +e.target.value || null; };
 for (const b of document.querySelectorAll('[data-y]')) b.onclick = () => { cur.yd = cur.yd == null ? YD[cur.club] : Math.max(0, cur.yd + +b.dataset.y); $('yd').value = cur.yd; };
 for (const b of $('dir').children) b.onclick = () => { cur.dir = cur.dir === b.dataset.d ? '' : b.dataset.d; showShot(); };
