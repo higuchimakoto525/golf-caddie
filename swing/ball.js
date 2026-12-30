@@ -30,6 +30,7 @@ function solve(f, q, lo, hi, sc, iter = 40) {
   }
   return { q, e, c };
 }
+const TOP = { '1Wシム': 80, '1Wゼク': 80, '4U': 70, '5U': 68, '6U': 65, '6I': 62, '7I': 59, '8I': 56, '9I': 53, PW: 50, AW: 48, 52: 48, 56: 46 }; // これより速い球（m/s）は、男子プロの平均も大きく超えるので計算違いとみなす
 // 軌跡（i=コマ番号, x, y）と置いた球（x, y, 直径px）から弾道を求める
 const SPIN = { '1Wシム': 3, '1Wゼク': 3.3, '4U': 4.3, '5U': 4.7, '6U': 5.2, '6I': 6, '7I': 6.8, '8I': 7.6, '9I': 8.3, PW: 9, AW: 9.5, 52: 9.5, 56: 9.5 }; // 番手ごとの回転の目安（千回転/分）
 function trajectory(P, rest, W, H, club) {
@@ -55,7 +56,7 @@ function trajectory(P, rest, W, H, club) {
   let b = null; for (const tt of tries) { const z = solve(make(tt), q0(1), lo, hi, sc); if (!b || z.c < b.c) b = { ...z, tt }; }
   const o = fly(b.q[0], b.q[1], b.q[2], b.q[5] * 1000, b.q[4], 12, .01), E = o[o.length - 1], yd = Math.hypot(E[0], E[2]) / .9144;
   const N = 2 * P.length, rms = Math.sqrt(b.e.slice(0, N).reduce((s, x) => s + x * x, 0) / N * 2);
-  if (rms > 5 || yd < 5 || yd > 350) return null;
+  if (rms > 5 || yd < 5 || yd > 350) return null; if (b.q[0] > (TOP[club] || 80)) return { why: '球は追えましたが、計算した速さが番手に合わないため、飛距離は出しません。' };
   return { yd, side: E[0] / .9144, v: b.q[0], th: b.q[1] * 180 / Math.PI, n: P.length, rms };
 }
 // 白さ（RGBの一番小さい値）だけの画像にする
@@ -85,7 +86,10 @@ function track(G, W, H, foot, leg) {
     if (!best || P.length > best.P.length) best = { P, r };
   }
   if (!best || best.P.length < 25) return null;
-  return { P: best.P, rest: { x: best.r.x, y: best.r.y, d: .93 * Math.sqrt(4 * best.r.n / Math.PI) } };
+  // 球の直径：中心の明るさの半分を境目にして測る（端末ごとの明るさの違いで大きさが変わらないように）
+  const cx = Math.round(best.r.x), cy = Math.round(best.r.y), q = Math.round(13 * k), o = []; for (let y = -q; y <= q; y++) for (let x = -q; x <= q; x++) { const j = (cy + y) * W + cx + x; if (j >= 0 && j < A.length) o.push([Math.hypot(x, y), Math.min(A[j], G[2][j]) - Z[j]]); }
+  const c = o.filter(p => p[0] <= 2.5 * k).map(p => p[1]).sort((a, b) => a - b), half = c[c.length >> 1] / 2, d = .95 * Math.sqrt(4 / Math.PI * o.filter(p => p[1] >= half).length), body = leg / 20.9; // body=脚の長さから見た直径（5球の実測）
+  return { P: best.P, rest: { x: best.r.x, y: best.r.y, d: Math.abs(d / body - 1) > .15 ? body : d } };
 }
 // 手持ちの揺れ。体の外の動かない模様を最初のコマと比べ、各コマのずれ（px）を返す
 function shake(G, W, H, foot, leg) {
