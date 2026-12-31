@@ -139,7 +139,7 @@ async function analyse(file) {
     else if (cur.place === 'range') cur.why = '飛距離と方向は、後ろから撮った動画で出ます。';
     say('コマ送りを準備しています'); $('bar').value = 97; if (!await makeFilm(auto ? T : null, id)) return;
     $('bar').hidden = true;
-    say(auto ? '' : '3つの場面を自動で見つけられませんでした。コマを動かし、「場面がずれている時」のボタンで決めてください。'); showShot();
+    say(auto ? '' : '3つの場面を自動で見つけられませんでした。コマを動かし、「場面がずれている時」のボタンで決めてください。'); same(cur); showShot(); const ok = await persist(true); if (ok && id === run && auto && cur) say('自動で保存しました。');
   } catch (e) { bad(e.message === 'load' ? 'この動画を開けませんでした。結果だけ記録できます。' : 'この端末では体の線を測れませんでした。結果だけ記録できます。（' + (e.message || e) + '）'); }
 }
 // ---- 画面
@@ -242,7 +242,7 @@ function showShot() {
   $('why').hidden = !s.why; $('why').textContent = s.why || ''; $('ydbox').hidden = !rg; $('netnote').hidden = rg || e != null; $('netnote').textContent = `この球の飛距離は、まだ動画から測れません。ふだんの${s.club}は${YD[s.club]}yです。`; $('dirT').textContent = rg ? '球の方向（見た通りに押す）' : '出だしの方向（見た感じ）';
   if (document.activeElement !== $('yd')) $('yd').value = s.yd ?? '';
   for (const b of $('dir').children) b.classList.toggle('on', b.dataset.d === s.dir);
-  $('good').classList.toggle('on', !!s.good); $('good').textContent = s.good ? '★ 良い球' : '良い球にする';
+  $('save').textContent = s.sc ? '一覧へ戻る（自動で保存済み）' : '保存する'; $('good').classList.toggle('on', !!s.good); $('good').textContent = s.good ? '★ 良い球' : '良い球にする';
 }
 // いまのコマを描く。背骨の線は、前後の測った位置からつなぐ
 function showFrame() {
@@ -279,7 +279,7 @@ for (const b of $('view').children) b.onclick = () => { set.view = b.dataset.v; 
 const start = () => { setFilm(null); cur = { id: Date.now(), ...set, yd: null, dir: '', good: false }; showShot(); scrollTo(0, 0); };
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { start(); analyse(f); } };
 for (const b of $('three').children) b.onclick = () => { at = +b.dataset.k; showFrame(); };
-$('again').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && cur) { $('againL').hidden = $('few').hidden = true; scrollTo(0, 0); analyse(f).then(() => { if (cur && cur.live) say('コマ送りできるようになりました。残すには、一番下の「保存する」を押してください。'); else if (cur) $('againL').hidden = false; }); } };
+$('again').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && cur) { $('againL').hidden = $('few').hidden = true; scrollTo(0, 0); analyse(f).then(() => { if (cur && cur.live) say('自動で保存しました。'); else if (cur) $('againL').hidden = false; }); } };
 $('plain').onclick = start;
 $('fNext').onclick = () => go(1); $('fPrev').onclick = () => go(-1); $('fw').oninput = e => { at = +e.target.value; showFrame(); };
 let busy = false, want = null;
@@ -287,16 +287,22 @@ async function move(t) { // 場面の時刻を変えて測り直す。動かし�
   want = t; if (busy || !cur.live) return; busy = true; const s = cur, k = scene;
   try { while (want != null && cur === s) { const x = Math.max(0, Math.min(V.duration - .02, want)); want = null; const f = await frame(x, true); if (cur === s) { s.rise = s.hand = s.hip = null; s.sc[k] = { t: x, img: draw(f), m: measure(f.L) }; showShot(); } } } finally { busy = false; want = null; }
 }
-for (const b of $('mk').children) b.onclick = async () => { if (busy) return; scene = +b.dataset.k; b.textContent = '測っています'; await move(film[at].t); b.textContent = NAMES[+b.dataset.k]; };
-$('ask').oninput = e => { cur.ask = e.target.value; showReply(); };
+for (const b of $('mk').children) b.onclick = async () => { if (busy) return; scene = +b.dataset.k; b.textContent = '測っています'; await move(film[at].t); b.textContent = NAMES[+b.dataset.k]; soon(); };
+$('ask').oninput = e => { cur.ask = e.target.value; showReply(); soon(); };
 $('copy').onclick = async () => { const t = memo(cur), b = $('copy'); try { await navigator.clipboard.writeText(t); } catch (e) { const a = el('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } b.textContent = 'コピーしました。会話に貼ってください'; setTimeout(() => { b.textContent = '数字と質問をコピーする'; }, 4000); };
-$('image').oninput = e => { cur.image = e.target.value; showReply(); };
-$('yd').oninput = e => { cur.yd = +e.target.value || null; };
-for (const b of document.querySelectorAll('[data-y]')) b.onclick = () => { cur.yd = cur.yd == null ? (est(cur) ?? YD[cur.club]) : Math.max(0, cur.yd + +b.dataset.y); $('yd').value = cur.yd; };
-for (const b of $('dir').children) b.onclick = () => { cur.dir = cur.dir === b.dataset.d ? '' : b.dataset.d; showShot(); };
-$('good').onclick = () => { cur.good = !cur.good; showShot(); };
-$('save').onclick = async () => { const s = { ...cur }, live = cur.live && film && film[0].b ? film : null; delete s.live; delete s.old; try { const F = live ? await Promise.all(live.map(async f => ({ t: f.t, a: await new Response(f.b).arrayBuffer() }))) : null; await store('readwrite', o => o.put(s)); if (F) try { await store('readwrite', o => o.put({ id: s.id, F }), 'films'); } catch (e) { alert('結果は保存しましたが、コマ送りの画像を保存できませんでした。端末の空き容量を確かめてください。'); } scrollTo(0, 0); showHome(); } catch (e) { say('保存できませんでした。端末の空き容量を確かめてください。'); scrollTo(0, 0); } };
-$('del').onclick = async () => { if (!confirm('この球を消しますか？元に戻せません。')) return; try { const x = cur.id; await store('readwrite', o => o.delete(x)); await store('readwrite', o => o.delete(x), 'films'); } catch (e) {} scrollTo(0, 0); showHome(); };
+$('image').oninput = e => { cur.image = e.target.value; showReply(); soon(); };
+$('yd').oninput = e => { cur.yd = +e.target.value || null; soon(); };
+for (const b of document.querySelectorAll('[data-y]')) b.onclick = () => { cur.yd = cur.yd == null ? (est(cur) ?? YD[cur.club]) : Math.max(0, cur.yd + +b.dataset.y); $('yd').value = cur.yd; soon(); };
+for (const b of $('dir').children) b.onclick = () => { cur.dir = cur.dir === b.dataset.d ? '' : b.dataset.d; showShot(); soon(); };
+$('good').onclick = () => { cur.good = !cur.good; showShot(); soon(); };
+// 測り終えたら自動で残す。あとから書き足した分も残す
+let later = 0;
+function same(s) { const o = s.old ? null : shots.find(x => x.id !== s.id && x.sc && x.club === s.club && x.view === s.view && x.place === s.place && x.sc.every((c, k) => Math.abs(c.t - s.sc[k].t) < .04)); if (o) { s.id = o.id; for (const k of ['yd', 'good', 'image', 'ask']) if (o[k]) s[k] = o[k]; if (o.yd > 0 && o.dir) s.dir = o.dir; } } // 同じ動画を選び直した時は、球を増やさず前の記録を新しくする
+async function persist(films) { clearTimeout(later); if (!cur) return true; const s = { ...cur }, live = films && cur.live && film && film[0].b ? film : null; delete s.live; delete s.old; try { const F = live ? await Promise.all(live.map(async f => ({ t: f.t, a: await new Response(f.b).arrayBuffer() }))) : null; await store('readwrite', o => o.put(s)); if (F) try { await store('readwrite', o => o.put({ id: s.id, F }), 'films'); } catch (e) { alert('結果は保存しましたが、コマ送りの画像を保存できませんでした。端末の空き容量を確かめてください。'); } return true; } catch (e) { say('保存できませんでした。端末の空き容量を確かめてください。'); return false; } }
+const soon = () => { clearTimeout(later); if (cur && cur.sc && $('bar').hidden) later = setTimeout(() => persist(false), 500); };
+addEventListener('visibilitychange', () => { if (document.hidden && cur && cur.sc && $('bar').hidden) persist(false); });
+$('save').onclick = async () => { const ok = await persist(false); scrollTo(0, 0); if (ok) showHome(); };
+$('del').onclick = async () => { if (!confirm('この球を消しますか？元に戻せません。')) return; clearTimeout(later); try { const x = cur.id; await store('readwrite', o => o.delete(x)); await store('readwrite', o => o.delete(x), 'films'); } catch (e) {} scrollTo(0, 0); showHome(); };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !cur) location.reload(); }); } // 新しい版が届いたら、一覧を見ている時だけ自動で切り替える
