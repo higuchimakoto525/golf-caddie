@@ -97,6 +97,14 @@ async function hipOut(F, T, id) {
   if (!w || !c) return null;
   return { t: w[0], r: w[1], l: w[2], k: w[3], ht: c[0], h: c[4] };
 }
+// 打ったあと：手が腰の高さを通る時の前傾、振り終わりの手の高さ（脚の長さ＝1）、振り終わりの腰の揺れ（cm）
+async function follow(T, id) {
+  const D = T[2] - T[1], z = Math.min(V.duration - .02, T[2] + D * 1.7), n = 30, G = []; if (z - T[2] < D * .8) return null;
+  for (let i = 1; i <= n; i++) { const f = await frame(T[2] + (z - T[2]) * i / n, i === 1); if (id !== run) return null; if (f.L) G.push({ h: hand(f.L), a: lean(f), x: mid(f.L, 23, 24)[0] / leg(f.L) * 80 }); }
+  if (G.length < 15) return null; let m = 0; while (m < G.length && G[m].h > .25) m++; const k = G.findIndex((g, i) => i >= m && g.h >= .3); if (k < 0) return null;
+  const top = Math.max(...G.slice(k).map(g => g.h)), e = G.findIndex((g, i) => i >= k && g.h >= top * .93), w = G.slice(e, e + 7).map(g => g.x), A = [k - 1, k, k + 1].filter(i => G[i]).map(i => G[i].a).sort((p, q) => p - q);
+  return { a: A[A.length >> 1], h: top, x: w.length >= 4 ? Math.max(...w) - Math.min(...w) : null };
+}
 async function flight(t, id) {
   try {
     const k = Math.min(1, 720 / Math.min(V.videoWidth, V.videoHeight)), W = Math.round(V.videoWidth * k), H = Math.round(V.videoHeight * k), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
@@ -133,8 +141,8 @@ async function analyse(file) {
       for (let j = -4; j <= 4; j++) { const f = await frame(T[k] + st * j / 4, j === -4); if (id !== run) return; if (f.L) { const h = hand(f.L) * (k === 1 ? 1 : -1); if (!b || h > b.h + .01) b = { h, t: f.t }; } }
       if (b) T[k] = b.t; $('bar').value = 85 + k * 5; }
     const sc = []; for (const t of T) { const f = await frame(t, true); if (id !== run) return; sc.push({ t, img: draw(f), m: measure(f.L) }); }
-    cur.sc = sc; cur.live = true; cur.hand = cur.view === 'back' && auto ? hands(all, T) : null; cur.line = series(all); cur.rise = cur.view === 'back' && auto ? rising(all, T) : null; cur.hip = null;
-    if (cur.view === 'back' && auto) { const s = cur, h = await hipOut(all, T, id); if (id !== run) return; s.hip = h; } cur.est = null; cur.why = '';
+    cur.sc = sc; cur.live = true; cur.hand = cur.view === 'back' && auto ? hands(all, T) : null; cur.line = series(all); cur.rise = cur.view === 'back' && auto ? rising(all, T) : null; cur.hip = null; cur.fol = null;
+    if (cur.view === 'back' && auto) { const s = cur, h = await hipOut(all, T, id); if (id !== run) return; s.hip = h; s.fol = await follow(T, id); if (id !== run) return; } cur.est = null; cur.why = '';
     if (cur.view === 'back') { say('球を追っています'); $('bar').value = 95; const s = cur, r = await flight(T[2], id); if (id !== run) return; if (r.yd) { s.est = r; if (!s.dir) s.dir = Math.abs(r.side) < r.yd * .04 ? '真っすぐ' : r.side < 0 ? '左' : '右'; } else s.why = r.why; }
     else if (cur.place === 'range') cur.why = '飛距離と方向は、後ろから撮った動画で出ます。';
     say('コマ送りを準備しています'); $('bar').value = 97; if (!await makeFilm(auto ? T : null, id)) return;
@@ -198,6 +206,25 @@ function coach(s) {
   if (!c) return [...o, ['次は', /^(構えの前傾が、|頭も背骨も)/.test(T[0].now) ? '形に大きなずれはありません。形は変えずに、同じ球を続けて打てるか試しましょう。' : T[0].now + T[0].tip]];
   return [...o, ['もったいない所', c[0]], ['やることは1つ', c[1]], ['練習', 'ゆっくり素振りを2回、そのあと1球。これを5回だけ。'], ['できたかな', c[2]]];
 }
+// 6つの場面の点数。どの場面も70点から始め、測った数字で加点・減点する（このアプリの物差しで、公式の採点ではない）
+function score(s) {
+  const p = (x, good, bad, plus, minus) => Math.round(plus - (plus + minus) * Math.max(0, Math.min(1, (x - good) / (bad - good)))), n = Math.round, r = s.rise, v = [0, 1, 2].map(k => val(s, k)), h = s.hand, u = s.hip, w = s.fol; if (s.view !== 'back' || !r || !v[0]) return null;
+  const up = x => x < 1 ? '構えのまま' : '構えから' + n(x) + '度起きた', lost = (x, good, bad, plus, minus) => x == null ? null : ['おじぎの保ち方：' + up(r.a - x), p(r.a - x, good, bad, plus, minus)], head = (k, bad, plus, minus) => !v[k] || v[k].head == null ? null : ['頭の位置：' + (Math.abs(v[k].head) < 1 ? '動いていない' : fmt.head(v[k].head, 'back') + '動いた'), p(Math.abs(v[k].head), 3, bad, plus, minus)];
+  const kn = v[0].kr, P = [
+    ['アドレス', [`おじぎの深さ：${n(r.a)}度${r.a < 24 ? '（浅め）' : r.a > 37 ? '（深め）' : ''}`, r.a <= 31 ? p(28 - r.a, 0, 14, 20, 25) : p(r.a, 35, 45, 20, 25)], kn == null ? null : [`右ひざのゆるみ：${n(kn)}度${kn < 12 ? '（伸び気味）' : kn > 38 ? '（曲げすぎ）' : ''}`, p(Math.max(0, 15 - kn, kn - 35), 0, 10, 10, 10)]],
+    ['バックスイング（腰の高さ）', lost(r.w, 2, 9, 15, 15), h && ['手の通り道：構えより' + out(h.max - h.ad), p(h.max - h.ad, 4, 18, 15, 25)]],
+    ['トップ', lost(r.b, 4, 12, 15, 25), head(1, 15, 15, 20)],
+    ['ダウン（腰の高さ）', lost(r.d, 6, 14, 15, 20), u && u.h != null && ['手の通り道：構えより' + out(u.h), p(u.h, 1, 10, 15, 20)]],
+    ['インパクト', lost(r.i, 7, 15, 15, 25), head(2, 12, 10, 15), h && ['手の位置：構えより' + out(h.imp - h.ad), p(h.imp - h.ad, 7, 17, 5, 15)]],
+    ['フォロー', w && lost(w.a, 9, 20, 15, 20), w && [w.h >= .95 ? '振り切り：手が高い所まで上がった' : '振り切り：途中で止まっている', p(-w.h, -1.2, -.7, 10, 15)], w && w.x != null && [`振り終わりの立ち方：腰の揺れ${n(w.x)}cm`, p(w.x, 4, 14, 5, 15)]],
+  ].map(([t, ...a]) => { const need = a.length, I = a.filter(Boolean); return { t, I, s: I.length < need ? null : Math.max(0, Math.min(100, I.reduce((x, i) => x + i[1], 70))) }; });
+  return { P, all: P.every(x => x.s != null) ? n(avg(P.map(x => x.s))) : null };
+}
+function showScore(s) {
+  const S = score(s), box = $('score'); box.replaceChildren(); $('scoreNo').hidden = !!S; $('scoreNo').textContent = s.view === 'back' ? 'この球は点数を出せませんでした。動画を選び直すと出ることがあります。' : '点数は、後ろから撮った動画で出ます。'; $('scoreNote').hidden = !S; if (!S) return;
+  const b4 = shots.filter(o => o.id < s.id && o.club === s.club && o.place === s.place && o.sc).sort((x, y) => y.id - x.id).map(score).find(o => o && o.all != null), d = el('div'), g = b4 && S.all != null ? S.all - b4.all : null; d.className = 'num'; d.append(el('span', '合計（6つの平均）'), el('b', S.all == null ? '−' : S.all + '点'), el('span', S.all == null ? '測っていない場面があります。動画を選び直すと出ます。' : g == null ? '' : `前の球（${b4.all}点）${g === 0 ? 'と同じ' : 'より' + (g > 0 ? '＋' : '−') + Math.abs(g) + '点'}`)); box.append(d);
+  for (const x of S.P) { const c = el('div'), t = el('div'), m = el('i'), ul = el('ul'); c.className = 'sc'; t.append(el('b', x.t), el('b', x.s == null ? '−' : x.s + '点')); m.style.setProperty('--w', (x.s || 0) + '%'); for (const i of x.I.slice().sort((a, b) => b[1] - a[1])) { const l = el('li'); l.className = i[1] < 0 ? 'dn' : 'up'; l.append(el('b', (i[1] < 0 ? '−' : i[1] > 0 ? '＋' : '±') + Math.abs(i[1])), el('span', i[0])); ul.append(l); } c.append(t, m, ul); box.append(c); }
+}
 const drillOf = s => DRILL[(talk(s).find(x => x.drill) || {}).drill];
 // 「こうなっている → こうした方がいい」。測った数字から言えることだけ。角度は数度ずれるので小さな差は言わない
 function talk(s) {
@@ -254,6 +281,7 @@ function memo(s) {
   v.forEach((m, k) => m && l.push(`${NAMES[k]}：${s.view === 'front' ? '背骨' : '前傾'}${fmt.tilt(m.tilt, s.view)}${k && m.head != null ? '、頭' + fmt.head(m.head, s.view) : ''}${s.view === 'back' && m.kl != null ? `、ひざ左${Math.round(m.kl)}度・右${Math.round(m.kr)}度` : ''}`));
   if (s.hip) l.push(`下ろす途中の構えからの動き：${s.hip.h != null ? '手元' + out(s.hip.h) + '、' : ''}右の腰${out(s.hip.r)}、左の腰${out(s.hip.l)}、右ひざ${out(s.hip.k)}`);
   if (s.hand) l.push(`つま先から手元：構え${Math.round(s.hand.ad)}cm、途中の最大${Math.round(s.hand.max)}cm、当たる所${Math.round(s.hand.imp)}cm`);
+  const S = score(s); if (S) l.push('点数：' + (S.all != null ? `合計${S.all}、` : '') + S.P.map(x => x.t + (x.s ?? '−')).join('、'));
   if (s.image) l.push('打った時のイメージ：' + s.image); l.push('質問：' + (s.ask || '')); return l.join('\n');
 }
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
@@ -262,7 +290,7 @@ function showShot() {
   $('form').hidden = !s.sc; $('marks').hidden = !s.live; const few = !!s.old && !s.live && $('bar').hidden && !(film && film[0].b); $('againL').hidden = !few; $('few').hidden = !few || !s.sc; $('fNav').hidden = !s.live && !(film && film[0].b); $('fNo').hidden = $('fNav').hidden; $('three').hidden = !$('fNav').hidden;
   if (s.sc) {
     $('film').hidden = !film; if (film) showFrame();
-    $('coach').replaceChildren(...coach(s).flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
+    showScore(s); $('coach').replaceChildren(...coach(s).flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
     $('talk').replaceChildren(...talk(s).map(t => { const l = el('li'); l.append(el('span', t.now), el('b', '→ ' + t.tip)); return l; })); const D = drillOf(s); $('drill').hidden = !D; if (D) { $('drillT').textContent = D.t + '（手順）'; $('drillS').replaceChildren(...D.s.map(t => el('li', t))); $('drillG').textContent = '直った目安：' + D.g; }
     showReply(); if (document.activeElement !== $('image')) $('image').value = s.image || ''; if (document.activeElement !== $('ask')) $('ask').value = s.ask || '';
     const G = shots.filter(o => o.good && o.id !== s.id && o.club === s.club && o.view === s.view && o.place === s.place), t = el('table'), r = (h, ...c) => { const x = el('tr'); for (const y of c) x.append(el(h ? 'th' : 'td', y)); t.append(x); };
@@ -319,7 +347,7 @@ $('fNext').onclick = () => go(1); $('fPrev').onclick = () => go(-1); $('fw').oni
 let busy = false, want = null;
 async function move(t) { // 場面の時刻を変えて測り直す。動かしている間は最後の位置だけを使う
   want = t; if (busy || !cur.live) return; busy = true; const s = cur, k = scene;
-  try { while (want != null && cur === s) { const x = Math.max(0, Math.min(V.duration - .02, want)); want = null; const f = await frame(x, true); if (cur === s) { s.rise = s.hand = s.hip = null; s.sc[k] = { t: x, img: draw(f), m: measure(f.L) }; showShot(); } } } finally { busy = false; want = null; }
+  try { while (want != null && cur === s) { const x = Math.max(0, Math.min(V.duration - .02, want)); want = null; const f = await frame(x, true); if (cur === s) { s.rise = s.hand = s.hip = s.fol = null; s.sc[k] = { t: x, img: draw(f), m: measure(f.L) }; showShot(); } } } finally { busy = false; want = null; }
 }
 for (const b of $('mk').children) b.onclick = async () => { if (busy) return; scene = +b.dataset.k; b.textContent = '測っています'; await move(film[at].t); b.textContent = NAMES[+b.dataset.k]; soon(); };
 $('ask').oninput = e => { cur.ask = e.target.value; showReply(); soon(); };
