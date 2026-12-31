@@ -157,6 +157,7 @@ function lost(s) {
 // 練習方法。1度に出すのは一番上の1つだけ
 const cm1 = x => Math.abs(x).toFixed(1) + 'cm', out = x => (x >= 0 ? '球の方へ' : '後ろへ') + cm1(x);
 const DRILL = {
+  setup: { t: '構えのおじぎを少し深くする', s: ['クラブを両手で太ももの付け根に当てます。', '背中を丸めず、付け根でクラブをはさむようにお尻を後ろへ出します。', '最後に、ひざを軽くゆるめます。腕をだらんと下げた所で握ります。'], g: '構えの前傾が22度以上（一度に5度まで）' },
   riseB: { t: 'バックスイングで前傾を保つ', s: ['クラブなしで、お尻を壁に軽く付けて構えます。上げる時は右のお尻、下ろす時は左のお尻を壁に付けたまま回ります（10回）。壁から離れたら、起き上がっている合図です。', 'クラブを持ち、腰の高さで止めます。前傾がそのままか確かめ、そこから左肩をあごの下へ回します（10回）。', '短いクラブのハーフスイングで打ちます（10球）。保てたら、少しずつ大きくします。'], g: '一番上の前傾が、構えから4度以内' },
   riseD: { t: '下ろす時に前傾を保つ', s: ['お尻を壁に軽く付けて、一番上の形を作ります。左のお尻を壁へ押し付けながら、ゆっくり下ろします（10回）。', '当たる所で止め、お尻が壁に付いたままか確かめます（10回）。', '短いクラブのハーフスイングで打ちます（10球）。'], g: '当たる所の前傾が、構えから5度以内' },
   hand: { t: '手元を体の正面に保つ', s: ['腰の高さまで上げて止め、手元がつま先の上あたりにあるか見ます（10回）。', '腕と胸を一緒に回して、腰の高さまで上げます（10回）。', 'その続きで一番上まで上げ、短いクラブで打ちます（10球）。'], g: '途中の手元が、構えから8cm以内' },
@@ -166,6 +167,37 @@ const DRILL = {
   sway: { t: '右へ流れずに回る', s: ['右の腰のすぐ外に壁が来るように構えます。', '右の腰で壁を押さないように、その場で回って2秒止まります（クラブなしで10回）。', '短いクラブのハーフスイングで打ちます（10球）。'], g: '一番上の頭の動きが5cm未満' },
   ahead: { t: '頭を球の後ろに残す', s: ['当たる形を作り、頭が球より右にあるか見ます（10回）。', '腰から先に動かし、頭を残したまま下ろします（10回）。', '短いクラブのハーフスイングで打ちます（10球）。'], g: '当たる所の背骨が、真っすぐか右足側' },
 };
+// 一番上に出す、短いひとこと。用語を使わず、良い所1つ・直す所1つ・やること1つ・成功の目印1つ
+const COACH = {
+  setup: ['立ち姿が少し高く、おじぎが浅めです。腕の通り道が狭くなって、当たりが散りやすくなります。', 'お尻をほんの少し後ろへ出して構える。', '腕がだらんと真下に下がれば成功です。'],
+  riseB: ['クラブを上げる間に、体が少し起きています。起きた分だけ、当たる場所が毎回変わってしまいます。', 'すぐ後ろに壁があるつもりで、右のお尻を壁に付けたまま上げる。', '一番上で、まだ右のお尻が後ろに残っていれば成功です。'],
+  riseD: ['下ろす時に、体が少し起きています。起きた分だけ、当たる場所が毎回変わってしまいます。', 'すぐ後ろに壁があるつもりで、左のお尻で壁を押しながら下ろす。', '当たる所で、お尻が後ろに残っていれば成功です。'],
+  hand: ['上げる時に、手が体から離れています。遠回りした手は、同じ道で帰って来にくくなります。', '胸を右へ向けて、手は胸の前に置いておく。', '腰の高さで、手がつま先の上にあれば成功です。'],
+  head: ['上げる時に、頭が動いています。頭が動くと、球との距離も変わってしまいます。', '足の裏の真ん中で立ったまま回る。', '振り終わるまで、足の裏全体を感じられれば成功です。'],
+  dip: ['当たる時に、体が沈んでいます。球の手前をたたきやすくなります。', '頭の高さを変えずに回る。', '素振りで、毎回同じ所の芝をこすれば成功です。'],
+  left: ['一番上で、体が球の飛ぶ方へ傾いています。上から打ち込みすぎて、力が逃げやすい形です。', '左肩を、右ひざの上まで持っていく。', '一番上で、右足にしっかり乗れていれば成功です。'],
+  sway: ['上げる時に、体が右へ流れています。戻る分だけ、当たる場所がずれやすくなります。', '右足の内側で受けて、その場で回る。', '右足の外側に体重が逃げなければ成功です。'],
+  ahead: ['当たる時に、体が球より先に行っています。球をつぶす力が逃げやすくなります。', '顔を球の後ろに残して打つ。', '打ったあとも、球のあった所を見ていれば成功です。'],
+};
+function praise(s) { // 測った数字で言える「良い所」だけ
+  const v = [0, 1, 2].map(k => val(s, k)), b = s.view === 'back', p = shots.filter(o => o.id < s.id && o.sc && o.club === s.club && o.view === s.view && o.place === s.place).sort((x, y) => y.id - x.id)[0], w = p && [0, 1, 2].map(k => val(p, k)), n = Math.round;
+  if (w && w.every(Boolean) && v.every(Boolean)) {
+    if (b && (w[0].tilt - w[2].tilt) - (v[0].tilt - v[2].tilt) >= 3) return `前の球より、体の起き上がりが${n((w[0].tilt - w[2].tilt) - (v[0].tilt - v[2].tilt))}度減りました。良くなっています。`;
+    if (w[1].head != null && v[1].head != null && Math.abs(w[1].head) - Math.abs(v[1].head) >= 4) return `前の球より、頭の動きが${n(Math.abs(w[1].head) - Math.abs(v[1].head))}cm減りました。良くなっています。`; }
+  const e = est(s); if (e && Math.abs(s.est.side) < e * .04) return `${e}ヤードを、ほぼ真っすぐ打てています。`;
+  if (v[0] && v[2] && b && Math.abs(v[0].tilt - v[2].tilt) < 6) return '構えの姿勢を、当たる所まで保てています。';
+  if (v[1] && v[1].head != null && Math.abs(v[1].head) < 5) return '上げる時に、頭がほとんど動いていません。';
+  if (b && s.hip && Math.abs(s.hip.r) < 1.5) return '下ろす時に、右の腰を後ろに残せています。ここは今のままで大丈夫です。';
+  if (e && e >= YD[s.club] * .95) return `${s.club}で推定${e}ヤード。距離は十分に出ています。`;
+  return '';
+}
+function coach(s) {
+  const T = talk(s), good = praise(s), k = (T.find(x => x.drill) || {}).drill, c = COACH[k], o = [];
+  if (good) o.push(['良い所', good]);
+  if (s.good) return [...o, ['次は', '今日は直しません。今の気持ちよさを、もう1球くり返しましょう。']];
+  if (!c) return [...o, ['次は', /^(構えの前傾が、|頭も背骨も)/.test(T[0].now) ? '形に大きなずれはありません。形は変えずに、同じ球を続けて打てるか試しましょう。' : T[0].now + T[0].tip]];
+  return [...o, ['もったいない所', c[0]], ['やることは1つ', c[1]], ['練習', 'ゆっくり素振りを2回、そのあと1球。これを5回だけ。'], ['できたかな', c[2]]];
+}
 const drillOf = s => DRILL[(talk(s).find(x => x.drill) || {}).drill];
 // 「こうなっている → こうした方がいい」。測った数字から言えることだけ。角度は数度ずれるので小さな差は言わない
 function talk(s) {
@@ -183,6 +215,7 @@ function talk(s) {
     if (!o.length) add('頭も背骨も、大きなずれはありません。', '形は変えず、飛距離と方向のばらつきを見ていきます。');
   } else {
     const q = lost(s), h = s.hand && s.hand.max - s.hand.ad;
+    if (v[0].tilt < 22) add(`構えの前傾が${Math.round(v[0].tilt)}度で、浅めです（女子プロの一例は28度）。`, '背中を丸めず、お尻を少し後ろへ出して、5度ほど深くします。', 'setup');
     if (q) add(q.text, q.back ? '下ろす時より先に、上げる時を直します。前傾したまま、右のお尻を後ろへ引いて回ります。' : '上げ方はそのままで、下ろす時に左のお尻を後ろへ引いて、当たるまで胸を球に向けておきます。', q.back ? 'riseB' : 'riseD');
     else if (v[2].tilt - v[0].tilt >= 6) add(`当たる所で、構えより${Math.round(v[2].tilt - v[0].tilt)}度深く前に傾いています。`, '頭の高さを変えずに、腰を回して打ちます。', 'dip');
     if (h >= 9) add(`バックスイングの途中で、手元が構えより${Math.round(h)}cm球の方へ出ています。`, '手だけで上げず、胸を回して手元を体の正面に保ちます。', 'hand');
@@ -229,7 +262,8 @@ function showShot() {
   $('form').hidden = !s.sc; $('marks').hidden = !s.live; const few = !!s.old && !s.live && $('bar').hidden && !(film && film[0].b); $('againL').hidden = !few; $('few').hidden = !few || !s.sc; $('fNav').hidden = !s.live && !(film && film[0].b); $('fNo').hidden = $('fNav').hidden; $('three').hidden = !$('fNav').hidden;
   if (s.sc) {
     $('film').hidden = !film; if (film) showFrame();
-    $('talk').replaceChildren(...talk(s).map(t => { const l = el('li'); l.append(el('span', t.now), el('b', '→ ' + t.tip)); return l; })); const D = drillOf(s); $('drill').hidden = !D; if (D) { $('drillT').textContent = 'まず1つだけ：' + D.t; $('drillS').replaceChildren(...D.s.map(t => el('li', t))); $('drillG').textContent = '直った目安：' + D.g; }
+    $('coach').replaceChildren(...coach(s).flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
+    $('talk').replaceChildren(...talk(s).map(t => { const l = el('li'); l.append(el('span', t.now), el('b', '→ ' + t.tip)); return l; })); const D = drillOf(s); $('drill').hidden = !D; if (D) { $('drillT').textContent = D.t + '（手順）'; $('drillS').replaceChildren(...D.s.map(t => el('li', t))); $('drillG').textContent = '直った目安：' + D.g; }
     showReply(); if (document.activeElement !== $('image')) $('image').value = s.image || ''; if (document.activeElement !== $('ask')) $('ask').value = s.ask || '';
     const G = shots.filter(o => o.good && o.id !== s.id && o.club === s.club && o.view === s.view && o.place === s.place), t = el('table'), r = (h, ...c) => { const x = el('tr'); for (const y of c) x.append(el(h ? 'th' : 'td', y)); t.append(x); };
     const cell = (k, q, a) => { const x = a.map(o => val(o, k)).filter(m => m && m[q] != null); return x.length ? fmt[q](avg(x.map(m => m[q])), s.view) : '−'; };

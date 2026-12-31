@@ -1,4 +1,4 @@
-const CACHE = 'swing-13', FILES = ['./', 'index.html', 'app.js', 'ball.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'pose/pose.js'];
+const CACHE = 'swing-14', FILES = ['./', 'index.html', 'app.js', 'ball.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'pose/pose.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('swing-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // 体の線を測る部品は大きいので、最初に使った時に端末へ残す

@@ -21,6 +21,7 @@ button,select,.file,input{font:inherit;font-weight:800;color:#10201a;background:
 #fw{padding:0;background:none;accent-color:#1f5c3a;min-height:44px}
 #drill{background:#10201a;color:#fff;border-radius:18px;padding:12px 16px}#drill h2{margin:0 0 6px;color:#d2ffb8}#drill ol{margin:0 0 8px;padding-left:24px;display:flex;flex-direction:column;gap:6px}
 .fh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fh b{font-size:20px}.fb{display:grid;grid-template-columns:1fr 2fr;gap:8px}.fb button{min-height:68px;font-size:19px;user-select:none;-webkit-user-select:none}
+#coach{margin:0;background:#eef6d8;border-radius:18px;padding:14px 16px}#coach dt{font-size:15px;font-weight:800;color:#1f5c3a;margin-top:12px}#coach dt:first-child{margin-top:0}#coach dd{margin:2px 0 0;font-size:19px;line-height:29px}
 summary{min-height:44px;padding:10px 0;font-weight:800}
 .ls b{display:block}textarea{font:inherit;color:inherit;width:100%;background:#fff;border:2px solid #a9bdb2;border-radius:16px;padding:10px 12px;resize:vertical}#reply,#ans{background:#e4ede8!important}
 .ls{margin:0;padding:12px 16px 12px 34px;background:#eef6d8;border-radius:18px;display:flex;flex-direction:column;gap:6px}
@@ -40,7 +41,7 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
   <button id="plain">動画なしで1球記録する</button>
   <section id="sum"></section>
   <h2 id="lh">今までの球</h2><div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
-  <p class="note">第13版</p>
+  <p class="note">第14版</p>
 </main>
 <main id="shot" hidden>
   <h1 id="ttl"></h1>
@@ -55,6 +56,7 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
     <p class="note" id="dirT"></p><div class="g3" id="dir"><button data-d="左">左</button><button data-d="真っすぐ">真っすぐ</button><button data-d="右">右</button></div>
   </section>
   <section id="form" hidden style="display:flex;flex-direction:column;gap:10px">
+    <h2>コーチからひとこと</h2><dl id="coach"></dl>
     <div id="film" style="display:flex;flex-direction:column;gap:8px">
       <div class="fh"><b id="fName"></b><span id="fTilt"></span><span id="fNo"></span></div>
       <canvas id="still" role="img" aria-label="いまのコマ"></canvas>
@@ -63,8 +65,8 @@ progress{width:100%;height:16px;accent-color:#1f5c3a}
       <input type="range" id="fw" min="0" value="0" aria-label="コマを大きく動かす"></div>
       <details id="marks"><summary>場面がずれている時</summary><p class="note">合うコマまで動かして、押します。</p><div class="g3" id="mk"><button data-k="0">構え</button><button data-k="1">一番上</button><button data-k="2">当たる所</button></div></details>
     </div>
-    <h2>スイングのコメント</h2><ul id="talk" class="ls"></ul>
-    <div id="drill" hidden><h2 id="drillT"></h2><ol id="drillS"></ol><p id="drillG"></p></div>
+    <details><summary>くわしい数字と練習の手順</summary><div style="display:flex;flex-direction:column;gap:10px"><ul id="talk" class="ls"></ul>
+    <div id="drill" hidden><h2 id="drillT"></h2><ol id="drillS"></ol><p id="drillG"></p></div></div></details>
     <h2>どんなイメージで打った？</h2><textarea id="image" rows="3" aria-label="打った時のイメージ" placeholder="例：両ひざを均等に曲げて、左への傾きを抑える"></textarea>
     <div id="replyBox" hidden><h2 style="margin-bottom:8px">イメージをふまえたアドバイス</h2><ul id="reply" class="ls"></ul></div>
     <h2>質問する</h2><textarea id="ask" rows="2" aria-label="質問" placeholder="例：バックスイングで手元が前に出ていない？"></textarea>
