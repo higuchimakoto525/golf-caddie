@@ -263,7 +263,7 @@ function draw() {
   $('fly').hidden = !c.pending || !!c.land;
   $('rec').hidden = !c.land;
   $('fin').hidden = !c.fin;
-  $('toFin').disabled = !!(c.pending || c.land || c.fin || h.done);
+  $('toFin').disabled = !!(c.fin || h.done);
   $('toFin').style.opacity = $('toFin').disabled ? .4 : 1;
   if (c.land) {
     $('recT').textContent = c.pending.club + (c.land.dist == null ? '：距離は測れませんでした' : '：' + c.land.dist + 'y');
@@ -310,10 +310,16 @@ $('lies').append(...LIES.map(l => btn(l, act(() => {
   if (l === 'OB・池') { h.pen++; toast('罰打を1つ足しました'); } else toast('保存しました');
   if (l === 'グリーン') c.fin = true;
 }))));
-$('putts').append(...[0, 1, 2, 3, 4].map(n => btn(String(n), act(() => { H().putts = n; }))));
+$('putts').append(...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => btn(String(n), act(() => { H().putts = n; }))));
+// 記録の途中の1打を、分かっている所まででしまう
+function keep(lie) {
+  const c = S.cur; if (!c.pending) { c.land = null; return; }
+  const p = c.land ? c.land.to : lie === 'グリーン' ? ball() : null, d = c.land ? c.land.dist : p && c.pending.from ? Math.round(yards(pt(c.pending.from), pt(p))) : null;
+  H().shots.push({ club: c.pending.club, dist: d, dir: c.land && c.land.dir || '記録なし', lie, from: c.pending.from, to: p, t: Date.now() }); c.pending = c.land = null;
+}
 $('penP').onclick = act(() => { H().pen++; });
 $('penM').onclick = act(() => { H().pen = Math.max(0, H().pen - 1); });
-$('toFin').onclick = act(() => { S.cur.fin = true; });
+$('toFin').onclick = act(() => { keep('グリーン'); S.cur.ball = null; $('pad').hidden = true; S.cur.fin = true; });
 $('done').onclick = act(() => { H().done = true; S.cur.fin = false; S.cur.ball = null; $('pad').hidden = true; if (S.cur.hole < 17) S.cur.hole++; else toast('お疲れさまでした。メニューから書き出してください', 5000); });
 $('undo').onclick = act(() => {
   const c = S.cur, h = H();
@@ -327,7 +333,7 @@ $('undo').onclick = act(() => {
 });
 const move = d => act(() => {
   const c = S.cur;
-  if (c.pending || c.land) { toast('先にこの1打を記録するか、1つ戻してください'); return; }
+  if (c.pending) { keep('記録なし'); toast('途中の1打も残して移りました'); }
   c.fin = false; c.ball = null; $('pad').hidden = true; c.hole = (c.hole + d + 18) % 18;
 });
 $('prev').onclick = move(-1); $('next').onclick = move(1);
