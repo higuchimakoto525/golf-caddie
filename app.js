@@ -257,7 +257,7 @@ function drawMap(H1, B, me) {
 }
 function draw() {
   const c = S.cur, h = H();
-  $('hn').textContent = (c.hole + 1) + '番';
+  $('hn').textContent = (c.hole + 1) + '番 パー' + COURSE.par[c.hole];
   $('hs').textContent = h.done ? 'スコア ' + strokes(h) : (h.shots.length + (c.pending || c.land ? 0 : 1) + (c.pending ? 1 : 0)) + '打目';
   $('pick').hidden = !$('pad').hidden || !!(c.pending || c.land || c.fin || h.done);
   $('fly').hidden = !c.pending || !!c.land;
