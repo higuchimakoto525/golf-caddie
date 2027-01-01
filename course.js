@@ -1,7 +1,7 @@
 // アバイディングクラブ ゴルフソサエティ
 // (c) OpenStreetMap contributors, ODbL 1.0  https://www.openstreetmap.org/copyright
 // 2026-12-26 取得。緯度は35、経度は140を引き、100万倍した整数。グリーンは点を間引いてある。
-const COURSE = {
+const ABIDING = {
   name: 'アバイディング',
   base: [35, 140],
   holes: [

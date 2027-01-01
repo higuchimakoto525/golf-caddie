@@ -111,6 +111,12 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (S && S.clubs && OLD_CLUBS.includes(S.clubs.join(' '))) S.clubs = CLUBS;
 if (!S || !S.cur) S = { clubs: CLUBS, cur: newRound(), past: [] };
+const used = r => r.holes.some(h => h.shots.length || h.done || h.pen || h.putts != null) || r.cmp.length || r.pending || r.land;
+if (S.cur.course !== COURSE.name) { // コースが替わった時：前のラウンドは残し、半日以内の続きがあれば戻す
+  if (used(S.cur)) S.past.push(S.cur);
+  const i = S.past.findIndex(r => r.course === COURSE.name && Date.now() - r.id < 12 * 36e5); S.cur = i >= 0 ? S.past.splice(i, 1)[0] : newRound();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
 if (!S.yd) S.yd = Object.fromEntries(S.clubs.filter(k => YARDS[k]).map(k => [k, YARDS[k]]));
 // 12/26に届いた3本の距離。まだ空の時だけ入れる
 if (!S.yd2) { for (const k of ['6I', '8I', 'PW']) if (S.clubs.includes(k) && !S.yd[k]) S.yd[k] = YARDS[k]; S.yd2 = true; }
@@ -122,12 +128,13 @@ function save() {
 const H = () => S.cur.holes[S.cur.hole];
 
 // ---- 位置 ----
-let fixes = [], watch = null, poll = 0, gpsErr = '';
+let moving = false, fixes = [], watch = null, poll = 0, gpsErr = '';
 function startGps() {
   if (!navigator.geolocation) { gpsErr = 'この端末では位置を使えません'; draw(); return; }
   if (watch !== null) return;
   const got = p => {
     gpsErr = '';
+    if (p.coords.accuracy < 200) { const c = courseAt(p.coords.latitude, p.coords.longitude); if (c && c !== COURSE && !moving) { moving = true; toast(c.name + 'に切り替えます', 3000); setTimeout(() => useCourse(c.name), 1200); return; } }
     fixes.push({ la: p.coords.latitude, lo: p.coords.longitude, ac: p.coords.accuracy, t: Date.now() });
     fixes = fixes.slice(-12);
     tick();
@@ -384,3 +391,5 @@ drawClubs(); draw(); startGps(); awake();
 setInterval(() => { if (!document.hidden) tick(); }, 2000);
 loadDem(drawDist);
 addEventListener('online', () => { if (!DEM && demMsg !== '読み込んでいます') loadDem(drawDist); });
+$('cn').textContent = COURSE.name; $('part').hidden = !COURSE.part;
+$('courses').replaceChildren(...COURSES.map(c => { const b = document.createElement('button'); b.textContent = c.name; b.classList.toggle('on', c === COURSE); b.onclick = () => { if (c !== COURSE) useCourse(c.name); }; return b; }));

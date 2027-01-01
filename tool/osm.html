@@ -1,8 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>OSM</title><pre id="o">loading</pre><script>
-// OpenStreetMap contributors, ODbL 1.0
-const b = new URLSearchParams(location.search).get('b').split('|');
-(async () => { const N = {}, W = {}; try { for (const x of b) { const r = await fetch('https://api.openstreetmap.org/api/0.6/map.json?bbox=' + x); if (!r.ok) throw Error(r.status + ' ' + await r.text()); for (const e of (await r.json()).elements) (e.type === 'node' ? N : e.type === 'way' ? W : {})[e.id] = e; }
- const L = []; for (const w of Object.values(W)) { const t = w.tags || {}, k = t.golf || (t.natural === 'water' ? 'water' : t.leisure === 'golf_course' ? 'course' : ''); if (!/^(hole|green|bunker|water|water_hazard|lateral_water_hazard|tee|course)$/.test(k) || k === 'course') { if (k === 'course') L.push('course ' + t.name); continue; } const P = w.nodes.map(n => N[n]).filter(Boolean); if (k === 'tee') { const a = P.reduce((s, p) => [s[0] + p.lat / P.length, s[1] + p.lon / P.length], [0, 0]); L.push('T ' + Math.round((a[0] - 35) * 1e6) + ',' + Math.round((a[1] - 140) * 1e6)); continue; }
-  L.push({ hole: 'H', green: 'G', bunker: 'B' }[k] || 'W'); L[L.length - 1] += ' ' + (k === 'hole' ? (t.ref || '?') + '/' + (t.par || '?') + ' ' : '') + P.map(p => Math.round((p.lat - 35) * 1e6) + ',' + Math.round((p.lon - 140) * 1e6)).join(' '); }
- o.textContent = L.join('\n'); } catch (e) { o.textContent = 'ERR ' + e; } document.title = 'done'; })();
-</script>

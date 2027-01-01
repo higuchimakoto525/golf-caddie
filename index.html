@@ -70,7 +70,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
 <main id="play">
   <header>
     <button id="prev" aria-label="前のホール"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button>
-    <div><h1 id="hn"></h1><div class="sub" id="hs"></div></div>
+    <div><div id="cn" style="font-size:15px;font-weight:700;line-height:20px"></div><h1 id="hn"></h1><div class="sub" id="hs"></div></div>
     <button id="next" aria-label="次のホール"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M7 4v18l14-9z"/></svg></button>
   </header>
   <section id="top">
@@ -116,12 +116,15 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   </section>
   <ol id="log"></ol>
   <div class="g3"><button id="toFin">パットへ</button><button id="undo">1つ戻す</button><button id="menu">メニュー</button></div>
-  <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）<br>バンカー・池は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>を加工して作成。高低差は同じく地理院タイル（標高タイル）をもとに計算。撮影後に変わった所があるかもしれません</footer>
+  <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）<br><span id="part" hidden>このコースのバンカー・池は、地図に載っている一部だけです。表示がなくても、ないとは限りません。<br></span>アバイディングのバンカー・池は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>を加工して作成。高低差は同じく地理院タイル（標高タイル）をもとに計算。撮影後に変わった所があるかもしれません</footer>
 </main>
 <main id="more" hidden>
   <header><button id="back" aria-label="戻る"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button><h1>メニュー</h1><span></span></header>
   <p id="off" class="warn"></p>
   <p id="demS" class="warn"></p>
+  <h2>ゴルフ場</h2>
+  <p>コースに着いて位置が取れると、自動で選ばれます。</p>
+  <div class="g3" id="courses" style="grid-template-columns:1fr 1fr"></div>
   <h2>杭・T9と比べる</h2>
   <p>いまのホールのグリーン中央までの、高低差を入れない数字を入れます。</p>
   <p id="cmpNow"></p>
@@ -152,6 +155,8 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
 <div id="toast" role="status" hidden></div>
 <script src="course.js"></script>
 <script src="hazards.js"></script>
+<script src="lavista.js"></script>
+<script src="pick.js"></script>
 <script src="elevation.js"></script>
 <script src="app.js"></script>
 </body>
