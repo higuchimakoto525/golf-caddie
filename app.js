@@ -262,7 +262,7 @@ function draw() {
   $('hs').textContent = h.done ? 'スコア ' + strokes(h) : c.fin ? 'パット数を入れる' : 'いま ' + h.shots.length + '打・次は' + (h.shots.length + 1) + '打目';
   $('pick').hidden = !$('pad').hidden || !!(c.pending || c.land || c.fin || h.done);
   $('fly').hidden = !c.pending || !!c.land;
-  $('inc').hidden = !!(c.fin || h.done); $('bkQ').textContent = 'バンカーに入った ' + (h.bunk || 0); $('pnQ').textContent = '罰打（OB・池） ' + h.pen;
+  $('inc').hidden = !!(c.fin || h.done); $('bkQ').textContent = h.bunk || 0; $('pnQ').textContent = h.pen; $('bkQm').style.opacity = h.bunk ? 1 : .35; $('pnQm').style.opacity = h.pen ? 1 : .35; $('fixH').hidden = !h.done || c.fin;
   $('rec').hidden = !c.land;
   $('fin').hidden = !c.fin;
   $('toFin').disabled = !!(c.fin || h.done);
@@ -327,8 +327,9 @@ function keep(lie) {
 }
 $('bkP').onclick = act(() => { H().bunk = (H().bunk || 0) + 1; });
 $('bkM').onclick = act(() => { H().bunk = Math.max(0, (H().bunk || 0) - 1); });
-$('bkQ').onclick = act(() => { H().bunk = (H().bunk || 0) + 1; toast('バンカーを1つ数えました（打数は増えません）'); });
-$('pnQ').onclick = act(() => { H().pen++; toast('罰打を1つ足しました'); });
+$('bkQp').onclick = act(() => { H().bunk = (H().bunk || 0) + 1; }); $('bkQm').onclick = act(() => { H().bunk = Math.max(0, (H().bunk || 0) - 1); });
+$('pnQp').onclick = act(() => { H().pen++; }); $('pnQm').onclick = act(() => { H().pen = Math.max(0, H().pen - 1); });
+$('fixH').onclick = act(() => { S.cur.fin = true; });
 $('penP').onclick = act(() => { H().pen++; });
 $('penM').onclick = act(() => { H().pen = Math.max(0, H().pen - 1); });
 $('toFin').onclick = act(() => { reach(ball(), 'グリーン'); S.cur.ball = null; $('pad').hidden = true; if (toGreen(H()) < 1) H().more = 1 - H().shots.length; S.cur.fin = true; });
