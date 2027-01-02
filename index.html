@@ -56,6 +56,7 @@ h2{margin:4px 0 0;font-size:20px;font-weight:800}
 .go{background:#c2410c;color:#fff;min-height:80px;font-size:26px;font-weight:800;width:100%}
 .line{background:#fff;border:2px solid #10201a}
 ol{margin:0;padding:0;list-style:none;font-size:17px}
+.tabs{margin-bottom:8px}.tabs button{min-height:44px;height:44px}#sum{background:#10201a;color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:12px}#sum .big{font-size:64px;line-height:68px;font-weight:800}#sum .k{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px;margin-top:10px;border-top:1px solid #41544c;padding-top:10px;font-size:13px}#sum .k b{display:block;font-size:30px;line-height:36px}
 #score{width:100%;border-collapse:collapse;font-size:17px;text-align:center}#score th{font-size:12px;line-height:15px;padding:6px 1px;font-weight:700}#score td{height:46px;border-top:1px solid #cfd9d4;padding:0 1px}#score td:first-child,#score td:nth-child(3){font-weight:800}#score td:nth-child(3){font-size:20px}#score .sum td{background:#e4ece8;font-weight:800}
 li{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #cfd9d4}
 input,textarea{width:100%;font-size:22px;padding:12px;border:2px solid #10201a;border-radius:12px;background:#fff}
@@ -69,6 +70,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
 </head>
 <body>
 <main id="play">
+  <div class="g2 tabs"><button class="tP on">プレー</button><button class="tS">スコア</button></div>
   <header>
     <button id="prev" aria-label="前のホール"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button>
     <div><div id="cn" style="font-size:15px;font-weight:700;line-height:20px"></div><h1 id="hn"></h1><div class="sub" id="hs"></div></div>
@@ -88,7 +90,6 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   <button id="cart">カートから：持っていく3本</button>
   <div class="g3" style="margin-bottom:8px"><button id="toFin">グリーンに<br>乗った</button><button id="undo">1つ戻す</button><button id="menu">メニュー</button></div>
   <div class="g2" id="inc" style="margin-bottom:8px"><button id="bkQ"></button><button id="pnQ"></button></div>
-  <p id="tot" style="text-align:center;font-weight:700;margin:0 0 8px"></p>
   <section id="pad" hidden>
     <h2>自分の球は、カートから何y先？</h2>
     <div class="g3" id="ahead" style="margin-top:8px"></div>
@@ -124,11 +125,15 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   <ol id="log"></ol>
   <footer>コース図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>（ODbL）<br><span id="part" hidden>このコースのバンカー・池は、地図に載っている一部だけです。表示がなくても、ないとは限りません。<br></span>アバイディングのバンカー・池は<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル（写真）</a>を加工して作成。高低差は同じく地理院タイル（標高タイル）をもとに計算。撮影後に変わった所があるかもしれません</footer>
 </main>
-<main id="more" hidden>
-  <header><button id="back" aria-label="戻る"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button><h1>メニュー</h1><span></span></header>
-  <h2>スコア表</h2>
+<main id="sheet" hidden>
+  <div class="g2 tabs"><button class="tP">プレー</button><button class="tS on">スコア</button></div>
+  <div id="sum"></div>
+  <h2>ホール別</h2>
   <p>直したいホールを押すと、そのホールの数字を直せます。</p>
   <table id="score"></table>
+</main>
+<main id="more" hidden>
+  <header><button id="back" aria-label="戻る"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button><h1>メニュー</h1><span></span></header>
   <p id="off" class="warn"></p>
   <p id="demS" class="warn"></p>
   <h2>ゴルフ場</h2>

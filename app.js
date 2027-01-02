@@ -263,7 +263,6 @@ function draw() {
   $('pick').hidden = !$('pad').hidden || !!(c.pending || c.land || c.fin || h.done);
   $('fly').hidden = !c.pending || !!c.land;
   $('inc').hidden = !!(c.fin || h.done); $('bkQ').textContent = 'バンカーに入った ' + (h.bunk || 0); $('pnQ').textContent = '罰打（OB・池） ' + h.pen;
-  const Z = sums(c.holes.filter(x => x.done)); $('tot').textContent = Z.n ? `${Z.n}ホール合計 ${Z.all}打（パット${Z.putt}・罰${Z.pen}・バンカー${Z.bunk}）` : ''; $('tot').hidden = !Z.n;
   $('rec').hidden = !c.land;
   $('fin').hidden = !c.fin;
   $('toFin').disabled = !!(c.fin || h.done);
@@ -355,17 +354,24 @@ const move = d => act(() => {
 $('prev').onclick = move(-1); $('next').onclick = move(1);
 
 // ---- メニュー ----
-function show(more) { $('play').hidden = more; $('more').hidden = !more; if (more) drawMore(); else draw(); scrollTo(0, 0); }
+function show(v) { v = v === true ? 'more' : v || 'play'; for (const k of ['play', 'sheet', 'more']) $(k).hidden = k !== v; if (v === 'more') drawMore(); else if (v === 'sheet') drawSheet(); else draw(); scrollTo(0, 0); }
+for (const b of document.querySelectorAll('.tP')) b.onclick = () => show('play');
+for (const b of document.querySelectorAll('.tS')) b.onclick = () => show('sheet');
 $('menu').onclick = () => show(true); $('back').onclick = () => show(false);
+function drawSheet() {
+  const q = sums(S.cur.holes.filter(h => h.done)), d = q.all - S.cur.holes.reduce((x, h, i) => x + (h.done ? COURSE.par[i] : 0), 0), e = (t, x, c) => { const n = document.createElement(t); n.textContent = x; if (c) n.className = c; return n; }, k = e('div', '', 'k');
+  for (const [n, v] of [['グリーンまで', q.on], ['パット', q.putt], ['罰打', q.pen], ['バンカー', q.bunk]]) { const c = e('span', n); c.prepend(e('b', v)); k.append(c); }
+  $('sum').replaceChildren(e('div', COURSE.name + '　' + q.n + 'ホール終了'), e('div', q.all + '打', 'big'), e('div', q.n ? 'パーとの差 ' + (d > 0 ? '＋' + d : d < 0 ? '−' + -d : '±0') : 'まだ終わったホールがありません'), k);
+  const row = (v, t = 'td') => { const r = document.createElement('tr'); for (const x of v) { const e = document.createElement(t); e.textContent = x; r.append(e); } return r; };
+  const tot = (name, from, to) => { const a = S.cur.holes.slice(from, to), z = sums(a.filter(h => h.done)), r = row([name, COURSE.par.slice(from, to).reduce((x, y) => x + y), z.n ? z.all : '−', z.n ? z.on : '−', z.n ? z.putt : '−', z.n ? z.pen : '−', z.n ? z.bunk : '−']); r.className = 'sum'; return r; };
+  const one = (h, i) => { const r = row([i + 1, COURSE.par[i], ...(h.done ? [strokes(h), toGreen(h), h.putts, h.pen, h.bunk || 0] : ['−', '−', '−', '−', '−'])]); r.onclick = () => { const c = S.cur; if (c.hole !== i || !h.done) { if (c.ret == null) c.ret = c.hole; } c.hole = i; c.ball = null; if (!h.done && toGreen(h) < 1) h.more = 1 - h.shots.length; c.fin = true; save(); show(false); $('fin').scrollIntoView(); }; return r; };
+  const R = S.cur.holes.map(one); $('score').replaceChildren(row(['番', 'パー', '打数', 'グリーンまで', 'パット', '罰打', 'バンカー'], 'th'), ...R.slice(0, 9), tot('OUT', 0, 9), ...R.slice(9), tot('IN', 9, 18), tot('合計', 0, 18));
+}
 function drawMore() {
   drawDist();
   $('cl').value = S.clubs.map(k => k + (S.yd[k] ? ' ' + S.yd[k] : '')).join('\n'); $('fav').value = S.fav;
   $('comp').textContent = S.comp ? '競技モード：入（押すと切）' : '競技モード：切（押すと入）'; $('comp').className = S.comp ? 'on' : '';
   $('cmpLog').replaceChildren(...S.cur.cmp.map(c => li(c.hole + '番 アプリ' + c.app + 'y（±' + c.acc + '）', [c.t9 ? 'T9 ' + c.t9 : '', c.pole ? '杭 ' + c.pole : ''].filter(Boolean).join(' / '))));
-  const row = (v, t = 'td') => { const r = document.createElement('tr'); for (const x of v) { const e = document.createElement(t); e.textContent = x; r.append(e); } return r; };
-  const tot = (name, from, to) => { const a = S.cur.holes.slice(from, to), z = sums(a.filter(h => h.done)), r = row([name, COURSE.par.slice(from, to).reduce((x, y) => x + y), z.n ? z.all : '−', z.n ? z.on : '−', z.n ? z.putt : '−', z.n ? z.pen : '−', z.n ? z.bunk : '−']); r.className = 'sum'; return r; };
-  const one = (h, i) => { const r = row([i + 1, COURSE.par[i], ...(h.done ? [strokes(h), toGreen(h), h.putts, h.pen, h.bunk || 0] : ['−', '−', '−', '−', '−'])]); r.onclick = () => { const c = S.cur; if (c.hole !== i || !h.done) { if (c.ret == null) c.ret = c.hole; } c.hole = i; c.ball = null; if (!h.done && toGreen(h) < 1) h.more = 1 - h.shots.length; c.fin = true; save(); show(false); $('fin').scrollIntoView(); }; return r; };
-  const R = S.cur.holes.map(one); $('score').replaceChildren(row(['番', 'パー', '打数', 'グリーンまで', 'パット', '罰打', 'バンカー'], 'th'), ...R.slice(0, 9), tot('OUT', 0, 9), ...R.slice(9), tot('IN', 9, 18), tot('合計', 0, 18));
 }
 $('cmpSave').onclick = () => {
   const p = here(), t9 = +$('t9').value || null, pole = +$('pole').value || null;
