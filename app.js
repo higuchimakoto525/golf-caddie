@@ -259,7 +259,7 @@ function drawMap(H1, B, me) {
 function draw() {
   const c = S.cur, h = H();
   $('hn').textContent = (c.hole + 1) + '番 パー' + COURSE.par[c.hole];
-  $('hs').textContent = h.done ? 'スコア ' + strokes(h) : (h.shots.length + (c.pending || c.land ? 0 : 1) + (c.pending ? 1 : 0)) + '打目';
+  $('hs').textContent = h.done ? 'スコア ' + strokes(h) : c.fin ? 'パット数を入れる' : 'いま ' + h.shots.length + '打・次は' + (h.shots.length + 1) + '打目';
   $('pick').hidden = !$('pad').hidden || !!(c.pending || c.land || c.fin || h.done);
   $('fly').hidden = !c.pending || !!c.land;
   $('rec').hidden = !c.land;
@@ -276,13 +276,18 @@ function draw() {
     $('done').textContent = h.putts == null ? 'パット数を選ぶ' : toGreen(h) < 1 ? 'グリーンまでの打数を入れる' : 'スコア ' + strokes(h) + ' で次へ';
     $('done').disabled = h.putts == null || toGreen(h) < 1; $('done').style.opacity = $('done').disabled ? .5 : 1;
   }
-  $('log').replaceChildren(...h.shots.map((s, i) => li((i + 1) + '. ' + s.club + (s.dist == null ? '' : ' ' + s.dist + 'y'), s.dir + '・' + s.lie)).reverse());
+  $('log').replaceChildren(...h.shots.map((s, i) => li((i + 1) + '. ' + s.club + (s.dist == null ? '' : ' ' + s.dist + 'y'), [s.dir, s.lie].filter(x => x && x !== '記録なし').join('・'))).reverse());
   drawDist();
 }
 function li(a, b) { const e = document.createElement('li'); for (const t of [a, b]) { const s = document.createElement('span'); s.textContent = t; e.append(s); } return e; }
 function btn(t, f) { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; }
 const act = f => () => { f(); save(); draw(); };
-const hit = k => act(() => { const f = ball(); S.cur.pending = { club: k, from: f, t: Date.now() }; S.cur.ball = null; $('pad').hidden = true; openAll = false; if (!f) toast('位置なしで記録します'); });
+// クラブを押す＝1打。前の1打の距離は、次のクラブ（またはグリーン）を押した所までで測る
+let hitAt = 0;
+function reach(p, lie) { const s = H().shots.at(-1); if (!s || s.to !== null || !p) { if (s && lie && !s.lie) s.lie = lie; return; } s.to = p; s.dist = s.from ? Math.round(yards(pt(s.from), pt(p))) : null; if (lie) s.lie = lie; }
+const hit = k => () => { if (Date.now() - hitAt < 1000) return; hitAt = Date.now(); act(() => {
+  const f = ball(); reach(f); H().shots.push({ club: k, dist: null, dir: '', lie: '', from: f, to: null, t: Date.now() });
+  S.cur.ball = null; aheadY = 0; $('pad').hidden = true; openAll = false; toast(toGreen(H()) + '打目：' + k + '（違ったら「1つ戻す」）', 2600); scrollTo(0, 0); })(); };
 let openAll = false;
 function drawClubs() { $('clubs').replaceChildren(...S.clubs.map(k => btn(k, hit(k)))); }
 $('all').onclick = () => { openAll = !openAll; drawDist(); };
@@ -320,7 +325,7 @@ function keep(lie) {
 }
 $('penP').onclick = act(() => { H().pen++; });
 $('penM').onclick = act(() => { H().pen = Math.max(0, H().pen - 1); });
-$('toFin').onclick = act(() => { keep('グリーン'); S.cur.ball = null; $('pad').hidden = true; if (toGreen(H()) < 1) H().more = 1 - H().shots.length; S.cur.fin = true; });
+$('toFin').onclick = act(() => { reach(ball(), 'グリーン'); S.cur.ball = null; $('pad').hidden = true; if (toGreen(H()) < 1) H().more = 1 - H().shots.length; S.cur.fin = true; });
 $('onP').onclick = act(() => { const h = H(); h.more = (h.more || 0) + 1; });
 $('onM').onclick = act(() => { const h = H(); if (toGreen(h) > 1) h.more = (h.more || 0) - 1; });
 $('done').onclick = act(() => { H().done = true; S.cur.fin = false; S.cur.ball = null; $('pad').hidden = true; if (S.cur.hole < 17) S.cur.hole++; else toast('お疲れさまでした。メニューから書き出してください', 5000); });
@@ -330,14 +335,13 @@ $('undo').onclick = act(() => {
   else if (c.pending) c.pending = null;
   else if (h.done) { h.done = false; c.fin = true; }
   else if (c.fin && h.putts != null) h.putts = null;
-  else if (c.fin && !h.shots.length) { c.fin = false; h.more = 0; }
-  else if (h.shots.length) { const s = h.shots.pop(); c.fin = false; if (s.lie === 'OB・池') h.pen = Math.max(0, h.pen - 1); toast('最後の1打を消しました'); }
+  else if (c.fin) { c.fin = false; h.more = 0; const s = h.shots.at(-1); if (s && s.lie === 'グリーン') { s.to = null; s.dist = null; s.lie = ''; } }
+  else if (h.shots.length) { const s = h.shots.pop(), q = h.shots.at(-1); if (q) { q.to = null; q.dist = null; } if (s.lie === 'OB・池') h.pen = Math.max(0, h.pen - 1); toast('最後の1打を消しました'); }
   else if (c.fin) c.fin = false;
   else toast('戻すものがありません');
 });
 const move = d => act(() => {
   const c = S.cur;
-  if (c.pending) { keep('記録なし'); toast('途中の1打も残して移りました'); }
   c.fin = false; c.ball = null; $('pad').hidden = true; c.hole = (c.hole + d + 18) % 18;
 });
 $('prev').onclick = move(-1); $('next').onclick = move(1);
@@ -397,6 +401,7 @@ if ('serviceWorker' in navigator) {
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+if (S.cur.pending) { keep('記録なし'); save(); } // 前の版の途中の1打
 drawClubs(); draw(); startGps(); awake();
 setInterval(() => { if (!document.hidden) tick(); }, 2000);
 loadDem(drawDist);
