@@ -167,7 +167,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopG
 // ---- 表示 ----
 let tt;
 function toast(s, ms = 2200) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => { $('toast').hidden = true; }, ms); }
-const strokes = h => h.shots.length + (h.putts || 0) + h.pen;
+const toGreen = h => h.shots.length + (h.more || 0); // グリーンまでの打数。more は、クラブを記録しなかった打数
+const strokes = h => toGreen(h) + (h.putts || 0) + h.pen;
 let bg = false; // 位置の更新による描き直しか
 const tick = () => { bg = true; drawDist(); bg = false; };
 function drawDist() {
@@ -271,9 +272,9 @@ function draw() {
   }
   if (c.fin) {
     [...$('putts').children].forEach((b, i) => b.classList.toggle('on', h.putts === i));
-    $('pen').textContent = '罰打 ' + h.pen;
-    $('done').textContent = h.putts == null ? 'パット数を選ぶ' : 'スコア ' + strokes(h) + ' で次へ';
-    $('done').disabled = h.putts == null; $('done').style.opacity = h.putts == null ? .5 : 1;
+    $('on').textContent = toGreen(h) + '打'; $('pen').textContent = '罰打 ' + h.pen;
+    $('done').textContent = h.putts == null ? 'パット数を選ぶ' : toGreen(h) < 1 ? 'グリーンまでの打数を入れる' : 'スコア ' + strokes(h) + ' で次へ';
+    $('done').disabled = h.putts == null || toGreen(h) < 1; $('done').style.opacity = $('done').disabled ? .5 : 1;
   }
   $('log').replaceChildren(...h.shots.map((s, i) => li((i + 1) + '. ' + s.club + (s.dist == null ? '' : ' ' + s.dist + 'y'), s.dir + '・' + s.lie)).reverse());
   drawDist();
@@ -319,7 +320,9 @@ function keep(lie) {
 }
 $('penP').onclick = act(() => { H().pen++; });
 $('penM').onclick = act(() => { H().pen = Math.max(0, H().pen - 1); });
-$('toFin').onclick = act(() => { keep('グリーン'); S.cur.ball = null; $('pad').hidden = true; S.cur.fin = true; });
+$('toFin').onclick = act(() => { keep('グリーン'); S.cur.ball = null; $('pad').hidden = true; if (toGreen(H()) < 1) H().more = 1 - H().shots.length; S.cur.fin = true; });
+$('onP').onclick = act(() => { const h = H(); h.more = (h.more || 0) + 1; });
+$('onM').onclick = act(() => { const h = H(); if (toGreen(h) > 1) h.more = (h.more || 0) - 1; });
 $('done').onclick = act(() => { H().done = true; S.cur.fin = false; S.cur.ball = null; $('pad').hidden = true; if (S.cur.hole < 17) S.cur.hole++; else toast('お疲れさまでした。メニューから書き出してください', 5000); });
 $('undo').onclick = act(() => {
   const c = S.cur, h = H();
@@ -327,6 +330,7 @@ $('undo').onclick = act(() => {
   else if (c.pending) c.pending = null;
   else if (h.done) { h.done = false; c.fin = true; }
   else if (c.fin && h.putts != null) h.putts = null;
+  else if (c.fin && !h.shots.length) { c.fin = false; h.more = 0; }
   else if (h.shots.length) { const s = h.shots.pop(); c.fin = false; if (s.lie === 'OB・池') h.pen = Math.max(0, h.pen - 1); toast('最後の1打を消しました'); }
   else if (c.fin) c.fin = false;
   else toast('戻すものがありません');
