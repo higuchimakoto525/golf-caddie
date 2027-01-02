@@ -56,6 +56,7 @@ h2{margin:4px 0 0;font-size:20px;font-weight:800}
 .go{background:#c2410c;color:#fff;min-height:80px;font-size:26px;font-weight:800;width:100%}
 .line{background:#fff;border:2px solid #10201a}
 ol{margin:0;padding:0;list-style:none;font-size:17px}
+#score{width:100%;border-collapse:collapse;font-size:17px;text-align:center}#score th{font-size:12px;line-height:15px;padding:6px 1px;font-weight:700}#score td{height:46px;border-top:1px solid #cfd9d4;padding:0 1px}#score td:first-child,#score td:nth-child(3){font-weight:800}#score td:nth-child(3){font-size:20px}#score .sum td{background:#e4ece8;font-weight:800}
 li{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #cfd9d4}
 input,textarea{width:100%;font-size:22px;padding:12px;border:2px solid #10201a;border-radius:12px;background:#fff}
 textarea{font-size:18px;min-height:260px}
@@ -86,6 +87,8 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   </section>
   <button id="cart">カートから：持っていく3本</button>
   <div class="g3" style="margin-bottom:8px"><button id="toFin">グリーンに<br>乗った</button><button id="undo">1つ戻す</button><button id="menu">メニュー</button></div>
+  <div class="g2" id="inc" style="margin-bottom:8px"><button id="bkQ"></button><button id="pnQ"></button></div>
+  <p id="tot" style="text-align:center;font-weight:700;margin:0 0 8px"></p>
   <section id="pad" hidden>
     <h2>自分の球は、カートから何y先？</h2>
     <div class="g3" id="ahead" style="margin-top:8px"></div>
@@ -115,6 +118,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
     <p style="margin:6px 0">グリーンに乗るまで（違う時だけ直す）</p>
     <div class="g3" style="margin:8px 0"><button id="onM">−</button><button id="on" disabled style="background:#fff;color:#10201a;font-size:26px;font-weight:800;opacity:1"></button><button id="onP">＋</button></div>
     <div class="g3"><button id="penM">罰打 −</button><button id="pen" disabled style="background:#fff"></button><button id="penP">罰打 ＋</button></div>
+    <div class="g3" style="margin-top:8px"><button id="bkM">バンカー<br>−</button><button id="bk" disabled style="background:#fff"></button><button id="bkP">バンカー<br>＋</button></div>
     <button class="go" id="done" style="margin-top:8px"></button>
   </section>
   <ol id="log"></ol>
@@ -122,6 +126,9 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
 </main>
 <main id="more" hidden>
   <header><button id="back" aria-label="戻る"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button><h1>メニュー</h1><span></span></header>
+  <h2>スコア表</h2>
+  <p>直したいホールを押すと、そのホールの数字を直せます。</p>
+  <table id="score"></table>
   <p id="off" class="warn"></p>
   <p id="demS" class="warn"></p>
   <h2>ゴルフ場</h2>
@@ -134,8 +141,6 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   <label for="pole" class="sub">杭の数字（あれば）</label><input id="pole" type="number" inputmode="numeric" min="1" max="700">
   <button id="cmpSave">比べて記録する</button>
   <ol id="cmpLog"></ol>
-  <h2>スコア</h2>
-  <ol id="score"></ol>
   <h2>データの書き出し</h2>
   <p>ラウンドが終わったら必ず書き出してください。記録には打った場所の位置が入ります。</p>
   <button class="go" id="exp">書き出す</button>
