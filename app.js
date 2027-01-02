@@ -100,7 +100,7 @@ function hazardList(H, B) {
     const near = polyDist(B, z.P), far = Math.max(...z.P.map(q => hyp(B, q))), sd = side(proj(H, z.m).lat);
     if (near > 260) continue;
     const m = out.find(o => o.t === z.t && o.sd === sd && near < o.far + 6 && far > o.near - 6);
-    if (m) { m.near = Math.min(m.near, near); m.far = Math.max(m.far, far); } else out.push({ t: z.t, sd, near, far });
+    if (m) { m.near = Math.min(m.near, near); m.far = Math.max(m.far, far); m.m.push(z.m); } else out.push({ t: z.t, sd, near, far, m: [z.m] });
   }
   return out.sort((a, b) => a.near - b.near);
 }
@@ -240,8 +240,25 @@ function drawRows(H1, B, mid) {
 }
 // 図：ティーからグリーンが上になるように回して描く
 let view = null;
+// 曲がる所：向きが15度以上変わる点。なければ、ゆるく曲がるホールの一番大きく変わる点。近い点どうしは1つにまとめる
+function bends(H) {
+  const a = []; for (let i = 1; i < H.line.length - 1; i++) { const [p, q, r] = H.line.slice(i - 1, i + 2), t = Math.abs(((Math.atan2(r[1] - q[1], r[0] - q[0]) - Math.atan2(q[1] - p[1], q[0] - p[0])) * 180 / Math.PI + 540) % 360 - 180); a.push({ p: q, s: H.cum[i], t }); }
+  let v = a.filter(b => b.t >= 15); if (!v.length && a.reduce((s, b) => s + b.t, 0) >= 20) v = [a.slice().sort((x, y) => y.t - x.t)[0]];
+  v.sort((x, y) => y.t - x.t); const o = []; for (const b of v) if (b.s > 90 && H.T - b.s > 60 && o.every(c => Math.abs(c.s - b.s) > 90)) o.push(b); return o.slice(0, 2);
+}
+// 図の中の文字。ほかの文字・球・グリーン・バンカーに重ならない所を探して置く
+function placeLabels(L, solid, W, Ht) {
+  const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), done = []; let o = '';
+  for (const l of L) { const w = Math.max(...l.t.map(t => [...t].reduce((s, c) => s + (/[0-9]/.test(c) ? 8.6 : 14), 0))) + 4, h = l.t.length * 16 + 2; let best = null;
+    for (const dx of [10, -10 - w, -w / 2]) for (let dy = -84; dy <= 84; dy += 6) { if (dx === -w / 2 && Math.abs(dy) < h / 2 + 8) continue; const x = l.x + dx, y = l.y + dy - h / 2, b = [x, y, x + w, y + h]; if (x < 4 || x + w > W - 4 || y < 4 || y + h > Ht - 4) continue;
+      const c = Math.abs(dy) * 1.2 + done.reduce((s, q) => s + hit(b, q) * 9, 0) + solid.reduce((s, q) => s + hit(b, q) * 1.5, 0); if (!best || c < best.c) best = { c, b, dx }; }
+    if (!best || done.some(q => hit(best.b, q) > 8)) continue; const b = best.b; done.push(b);
+    const ex = Math.max(b[0], Math.min(b[2], l.x)), ey = Math.max(b[1], Math.min(b[3], l.y)); if (Math.hypot(ex - l.x, ey - l.y) > 12) o += `<path d="M${l.x.toFixed(1)} ${l.y.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="${l.c}" stroke-width="1.5"/>`;
+    l.t.forEach((t, i) => { o += `<text x="${((b[0] + b[2]) / 2).toFixed(1)}" y="${(b[1] + 14 + i * 16).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="${l.c}" stroke="#10201a" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${t}</text>`; }); }
+  return o;
+}
 function drawMap(H1, B, me) {
-  const W = 148, box = $('map').getBoundingClientRect(), Ht = Math.max(290, Math.round(box.height) || 290), t = H1.line[0], L = Math.hypot(t[0], t[1]), c = -t[1] / L, s = -t[0] / L;
+  const box = $('map').getBoundingClientRect(), W = Math.round(box.width) || 196, Ht = Math.max(390, Math.round(box.height) || 390), t = H1.line[0], L = Math.hypot(t[0], t[1]), c = -t[1] / L, s = -t[0] / L;
   const rot = p => [p[0] * c - p[1] * s, -(p[0] * s + p[1] * c)]; // 画面はyが下向き
   const pts = [...H1.line, ...H1.green, B].map(rot), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs) - 25, x1 = Math.max(...xs) + 25, y0 = Math.min(...ys) - 18, y1 = Math.max(...ys) + 18;
   const k = Math.min(W / (x1 - x0), Ht / (y1 - y0)), ox = W / 2 - k * (x0 + x1) / 2, oy = Ht / 2 - k * (y0 + y1) / 2, P = p => { const q = rot(p); return [q[0] * k + ox, q[1] * k + oy]; };
@@ -250,10 +267,16 @@ function drawMap(H1, B, me) {
   let o = `<path d="${path(H1.line)}" fill="none" stroke="#69b36d" stroke-width="${(32 * k).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   for (const z of H1.haz) o += `<path d="${path(z.P)}Z" fill="${z.t === 'b' ? '#f4dfa3' : '#4d9be6'}"${z.t === 'b' ? ' stroke="#f4dfa3" stroke-width="1.5"' : ''}/>`;
   o += `<path d="${path(H1.green)}Z" fill="#d2ffb8" stroke="#10201a"/>`;
+  const lab = [], s0 = proj(H1, B).s, bb = q => { const v = q.map(P), x = v.map(p => p[0]), y = v.map(p => p[1]); return [Math.min(...x) - 2, Math.min(...y) - 2, Math.max(...x) + 2, Math.max(...y) + 2]; }, solid = [bb(H1.green), ...H1.haz.map(z => bb(z.P)), (q => [q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9])(P(B))];
+  for (const b of bends(H1)) if (b.s > s0 + 25) { const q = P(b.p), d = Math.round(hyp(B, b.p)), g = Math.round(hyp(b.p, [0, 0])); o += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" fill="#fff" stroke="#10201a" stroke-width="2"/>`; solid.push([q[0] - 6, q[1] - 6, q[0] + 6, q[1] + 6]); lab.push({ x: q[0], y: q[1], t: ['曲がり' + d, '残' + g], c: '#fff' }); }
+  for (const z of hazardList(H1, B).slice(0, 5)) { const v = z.m.map(P), q = v.reduce((a, p) => [a[0] + p[0] / v.length, a[1] + p[1] / v.length], [0, 0]); lab.push({ x: q[0], y: q[1], t: z.near < 1 ? ['越え' + Math.round(z.far)] : ['まで' + Math.round(z.near), '越え' + Math.round(z.far)], c: z.t === 'b' ? '#ffe9a8' : '#b5dcff' }); }
+  // 目印が少ないホールは、グリーンまで残り150と100になる所に線を引き、そこまでの距離を出す
+  if (lab.length < 2) for (const m of [150, 100]) { if (hyp(B, [0, 0]) < 250) continue; let s = H1.T; while (s > s0 && hyp(along(H1, s), [0, 0]) < m) s -= 1; if (s <= s0 + 30) continue;
+    const a = along(H1, s), b = along(H1, Math.min(H1.T, s + 4)), w = hyp(a, b) || 1, n = [-(b[1] - a[1]) / w * 16, (b[0] - a[0]) / w * 16], q = P(a); o += `<path d="${path([[a[0] + n[0], a[1] + n[1]], [a[0] - n[0], a[1] - n[1]]])}" stroke="#fff" stroke-width="2"/>`; lab.push({ x: q[0], y: q[1], t: ['残' + m, 'まで' + Math.round(hyp(B, a))], c: '#fff' }); }
   const r = plans.star || plans.find(q => q.on);
-  if (r) { const q = P(r.p); o += `<path d="${path([B, r.p, [0, 0]])}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>${dot(r.p, 6, '#c2410c', 'stroke="#fff" stroke-width="2"')}`; if (!r.on) { const left = q[0] > W / 2; o += `<text x="${q[0] + (left ? -10 : 10)}" y="${q[1] + 5}" text-anchor="${left ? 'end' : 'start'}" font-size="14" font-weight="800" fill="#fff" stroke="#10201a" stroke-width="3" paint-order="stroke">残${r.rem}</text>`; } }
+  if (r) { const q = P(r.p); o += `<path d="${path([B, r.p, [0, 0]])}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>${dot(r.p, 6, '#c2410c', 'stroke="#fff" stroke-width="2"')}`; if (!r.on) lab.push({ x: q[0], y: q[1], t: ['残' + r.rem], c: '#fff' }); }
   if (S.cur.ball && near(me)) o += dot(H1.F.to(pt(me)), 5, '#1d4ed8', 'stroke="#fff" stroke-width="2"');
-  o += dot(B, 7, '#fff', 'stroke="#10201a" stroke-width="3"');
+  o += dot(B, 7, '#fff', 'stroke="#10201a" stroke-width="3"') + placeLabels(lab, solid, W, Ht);
   $('map').setAttribute('viewBox', `0 0 ${W} ${Ht}`); $('map').innerHTML = o;
 }
 function draw() {
