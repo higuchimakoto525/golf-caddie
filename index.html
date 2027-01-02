@@ -104,7 +104,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
     <p id="padT" style="margin-top:8px;font-size:14px"></p>
     <div class="g2" style="margin-top:8px"><button id="padX">球に着いた<br>（今いる所で測る）</button><button id="padOk" class="on">閉じる</button></div>
   </section>
-  <section id="pick"><div id="rows"></div><button id="all" style="width:100%;margin-top:8px"></button><div class="g4" id="clubs" style="margin-top:8px" hidden></div></section>
+  <section id="pick" style="display:flex;flex-direction:column"><button id="ptQ" style="width:100%;margin:8px 0 0">パター</button><div id="rows"></div><button id="all" style="width:100%;margin-top:8px"></button><div class="g4" id="clubs" style="margin-top:8px" hidden></div></section>
   <section id="fly" hidden>
     <h2 id="flyT"></h2>
     <button class="go" id="arrive" style="margin:8px 0">球に着いた</button>
@@ -117,6 +117,7 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   </section>
   <section id="fin" hidden>
     <h2>パット数は？</h2>
+    <button id="ptP" style="width:100%;margin-top:8px">パターで打った（＋1）</button>
     <div class="g5" id="putts" style="margin:8px 0"></div>
     <p style="margin:6px 0">グリーンに乗るまで（違う時だけ直す）</p>
     <div class="g3" style="margin:8px 0"><button id="onM">−</button><button id="on" disabled style="background:#fff;color:#10201a;font-size:26px;font-weight:800;opacity:1"></button><button id="onP">＋</button></div>

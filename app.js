@@ -184,7 +184,7 @@ function drawDist() {
   }));
   const up1 = Math.round(rise(H1, B, [0, 0])), play = Math.round(d.mid) + up1, sl = up1 ? (up1 > 0 ? '上り' : '下り') + Math.abs(up1) + 'y' : '高低差なし';
   $('slope').hidden = !!S.comp; $('slopeN').textContent = DEM && d.mid <= 240 ? play : ''; $('slopeT').textContent = !DEM ? '高低差は未反映' : d.mid <= 240 ? '打つ距離（' + sl + '）' : 'グリーンまで ' + sl;
-  drawRows(H1, B, play); drawMap(H1, B, me);
+  $('ptQ').style.order = d.mid <= 50 ? -1 : 1; $('all').style.order = $('clubs').style.order = 2; drawRows(H1, B, play); drawMap(H1, B, me);
   if (S.cur.pending) {
     const q = S.cur.pending, p = ball();
     $('flyT').textContent = q.club + 'で打った' + (p && q.from ? '：ここまで ' + Math.round(yards(pt(q.from), pt(p))) + 'y' : '');
@@ -356,6 +356,10 @@ $('fixH').onclick = act(() => { S.cur.fin = true; });
 $('penP').onclick = act(() => { H().pen++; });
 $('penM').onclick = act(() => { H().pen = Math.max(0, H().pen - 1); });
 $('toFin').onclick = act(() => { reach(ball(), 'グリーン'); S.cur.ball = null; $('pad').hidden = true; if (toGreen(H()) < 1) H().more = 1 - H().shots.length; S.cur.fin = true; });
+const putt = () => { if (Date.now() - hitAt < 700) return; hitAt = Date.now(); act(() => {
+  const h = H(); if (!S.cur.fin) { reach(ball(), 'グリーン'); S.cur.ball = null; $('pad').hidden = true; if (toGreen(h) < 1) h.more = 1 - h.shots.length; S.cur.fin = true; }
+  h.putts = Math.min(9, (h.putts || 0) + 1); toast(h.putts + 'パット目'); })(); };
+$('ptQ').onclick = $('ptP').onclick = putt;
 $('onP').onclick = act(() => { const h = H(); h.more = (h.more || 0) + 1; });
 $('onM').onclick = act(() => { const h = H(); if (toGreen(h) > 1) h.more = (h.more || 0) - 1; });
 $('done').onclick = act(() => { const fix = H().done; H().done = true; S.cur.fin = false; S.cur.ball = null; $('pad').hidden = true; if (S.cur.ret != null || fix) { const r = S.cur.ret; S.cur.ret = null; if (r != null && r !== S.cur.hole) { S.cur.hole = r; toast('直しました'); return; } if (fix) { toast('直しました'); return; } } if (S.cur.hole < 17) S.cur.hole++; else toast('お疲れさまでした。メニューから書き出してください', 5000); });
