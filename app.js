@@ -122,6 +122,7 @@ if (!S.yd) S.yd = Object.fromEntries(S.clubs.filter(k => YARDS[k]).map(k => [k, 
 if (!S.yd2) { for (const k of ['6I', '8I', 'PW']) if (S.clubs.includes(k) && !S.yd[k]) S.yd[k] = YARDS[k]; S.yd2 = true; }
 if (!S.fav) S.fav = 100;
 function save() {
+  S.cur.holes.forEach((h, n) => h.shots.forEach(s => { s.miss = miss(n, s); })); // ずれも一緒に残す
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
   catch (e) { toast('保存できませんでした。すぐ書き出してください', 6000); return false; }
 }
@@ -309,7 +310,7 @@ function miss(n, s) {
   if ((s.from.ac || 0) > 15 || (s.to.ac || 0) > 15) return null;
   const H1 = HOLES[n], A = H1.F.to(pt(s.from)), T = H1.F.to(pt(s.to)), g = hyp(A, [0, 0]), aim = !d ? (g < 120 ? [0, 0] : null) : g <= d + 20 ? [0, 0] : landing(H1, A, d).p; if (!aim) return null;
   const L = hyp(A, aim); if (L < 3) return null; const u = [(aim[0] - A[0]) / L, (aim[1] - A[1]) / L], w = [T[0] - A[0], T[1] - A[1]];
-  return { lat: Math.round(w[0] * u[1] - w[1] * u[0]), lon: Math.round(w[0] * u[0] + w[1] * u[1] - L), green: aim[0] === 0 && aim[1] === 0 };
+  return { lat: Math.round(w[0] * u[1] - w[1] * u[0]), lon: Math.round(w[0] * u[0] + w[1] * u[1] - L), green: aim[0] === 0 && aim[1] === 0, full: !!d && L >= d * .85 };
 }
 const missText = m => !m ? '' : [Math.abs(m.lat) < 5 ? '左右なし' : (m.lat > 0 ? '右' : '左') + Math.abs(m.lat) + 'y', Math.abs(m.lon) < 5 ? '距離ぴったり' : (m.lon > 0 ? '奥' : '手前') + Math.abs(m.lon) + 'y'].join('・');
 const sums = a => a.reduce((t, h) => ({ n: t.n + 1, all: t.all + strokes(h), on: t.on + toGreen(h), putt: t.putt + (h.putts || 0), pen: t.pen + h.pen, bunk: t.bunk + (h.bunk || 0) }), { n: 0, all: 0, on: 0, putt: 0, pen: 0, bunk: 0 });
@@ -395,7 +396,17 @@ function show(v) { v = v === true ? 'more' : v || 'play'; for (const k of ['play
 for (const b of document.querySelectorAll('.tP')) b.onclick = () => show('play');
 for (const b of document.querySelectorAll('.tS')) b.onclick = () => show('sheet');
 $('menu').onclick = () => show(true); $('back').onclick = () => show(false);
+// 番手ごとの平均。距離は、その番手の距離を狙った球だけで出す
+function drawClubAvg() {
+  const G = {}; S.cur.holes.forEach((h, n) => h.shots.forEach(s => { const m = miss(n, s); if (m) (G[s.club] = G[s.club] || []).push({ ...m, dist: s.dist }); }));
+  const av = a => a.reduce((x, y) => x + y, 0) / a.length, cell = (t, sub) => { const e = document.createElement('td'); e.textContent = t; if (sub) { const q = document.createElement('small'); q.textContent = sub; e.append(q); } return e; }, tr = (...c) => { const r = document.createElement('tr'); r.append(...c); return r; };
+  const word = (v, a, b) => Math.abs(v) < 1 ? '0' : (v > 0 ? a : b) + Math.abs(Math.round(v)), count = (L, a, b) => { const p = L.filter(x => x >= 5).length, q = L.filter(x => x <= -5).length; return [p && a + p + '球', q && b + q + '球'].filter(Boolean).join(' ') || '5y以内'; };
+  const keys = [...S.clubs.filter(k => G[k]), ...Object.keys(G).filter(k => !S.clubs.includes(k))], head = document.createElement('tr'); for (const t of ['番手', '球数', '平均距離', '左右', '奥・手前']) { const e = document.createElement('th'); e.textContent = t; head.append(e); }
+  $('clubNo').hidden = keys.length > 0; $('clubT').hidden = !keys.length;
+  $('clubAvg').replaceChildren(...(keys.length ? [head, ...keys.map(k => { const a = G[k], F = a.filter(x => x.full), lat = a.map(x => x.lat), lon = a.map(x => x.lon); return tr(cell(k), cell(a.length), cell(F.length ? Math.round(av(F.map(x => x.dist))) + 'y' : '−', S.yd[k] ? 'いつも' + S.yd[k] : ''), cell(word(av(lat), '右', '左'), count(lat, '右', '左')), cell(word(av(lon), '奥', '手前'), count(lon, '奥', '手前'))); })] : []));
+}
 function drawSheet() {
+  drawClubAvg();
   const q = sums(S.cur.holes.filter(h => h.done)), d = q.all - S.cur.holes.reduce((x, h, i) => x + (h.done ? COURSE.par[i] : 0), 0), e = (t, x, c) => { const n = document.createElement(t); n.textContent = x; if (c) n.className = c; return n; }, k = e('div', '', 'k');
   for (const [n, v] of [['グリーンまで', q.on], ['パット', q.putt], ['罰打', q.pen], ['バンカー', q.bunk]]) { const c = e('span', n); c.prepend(e('b', v)); k.append(c); }
   $('sum').replaceChildren(e('div', COURSE.name + '　' + q.n + 'ホール終了'), e('div', q.all + '打', 'big'), e('div', q.n ? 'パーとの差 ' + (d > 0 ? '＋' + d : d < 0 ? '−' + -d : '±0') : 'まだ終わったホールがありません'), k);

@@ -57,8 +57,9 @@ h2{margin:4px 0 0;font-size:20px;font-weight:800}
 .line{background:#fff;border:2px solid #10201a}
 ol{margin:0;padding:0;list-style:none;font-size:17px}
 .st{display:grid;grid-template-columns:1fr 64px 40px 64px;gap:6px;align-items:center;margin-top:6px;font-size:17px;font-weight:700}.st button{min-height:48px;height:48px;font-size:24px}.st b{text-align:center;font-size:24px}
+#clubAvg td{height:54px}#clubAvg td:first-child{font-weight:800}#clubAvg small{display:block;font-size:12px;line-height:14px}
 .tabs{margin-bottom:8px}.tabs button{min-height:44px;height:44px}#sum{background:#10201a;color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:12px}#sum .big{font-size:64px;line-height:68px;font-weight:800}#sum .k{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px;margin-top:10px;border-top:1px solid #41544c;padding-top:10px;font-size:13px}#sum .k b{display:block;font-size:30px;line-height:36px}
-#score{width:100%;border-collapse:collapse;font-size:17px;text-align:center}#score th{font-size:12px;line-height:15px;padding:6px 1px;font-weight:700}#score td{height:46px;border-top:1px solid #cfd9d4;padding:0 1px}#score td:first-child,#score td:nth-child(3){font-weight:800}#score td:nth-child(3){font-size:20px}#score .sum td{background:#e4ece8;font-weight:800}
+#score,#clubAvg{width:100%;border-collapse:collapse;font-size:17px;text-align:center}#score th,#clubAvg th{font-size:12px;line-height:15px;padding:6px 1px;font-weight:700}#score td,#clubAvg td{height:46px;border-top:1px solid #cfd9d4;padding:0 1px}#score td:first-child,#score td:nth-child(3){font-weight:800}#score td:nth-child(3){font-size:20px}#score .sum td{background:#e4ece8;font-weight:800}
 li{display:flex;justify-content:space-between;gap:8px;padding:9px 2px;border-bottom:1px solid #cfd9d4}
 input,textarea{width:100%;font-size:22px;padding:12px;border:2px solid #10201a;border-radius:12px;background:#fff}
 textarea{font-size:18px;min-height:260px}
@@ -135,6 +136,10 @@ p{margin:0;font-size:16px;line-height:1.55;font-weight:500}
   <h2>ホール別</h2>
   <p>直したいホールを押すと、そのホールの数字を直せます。</p>
   <table id="score"></table>
+  <h2>番手別の平均</h2>
+  <p id="clubNo">まだ測れた球がありません。球の所でクラブを押すと、ここに出ます。</p>
+  <table id="clubAvg"></table>
+  <p id="clubT" style="font-size:14px">今日のこのコースの分です。左右と奥・手前は、狙いからのずれの平均（ヤード）。小さい字は、5y以上ずれた球の数です。平均距離は、軽く打った短い球を除いています。</p>
 </main>
 <main id="more" hidden>
   <header><button id="back" aria-label="戻る"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true"><path d="M19 4v18L5 13z"/></svg></button><h1>メニュー</h1><span></span></header>
