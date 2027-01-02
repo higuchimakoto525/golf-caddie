@@ -301,7 +301,7 @@ function draw() {
     $('done').textContent = h.putts == null ? 'パット数を選ぶ' : toGreen(h) < 1 ? 'グリーンまでの打数を入れる' : 'スコア ' + strokes(h) + (h.done ? ' に直す' : ' で次へ');
     $('done').disabled = h.putts == null || toGreen(h) < 1; $('done').style.opacity = $('done').disabled ? .5 : 1;
   }
-  $('logT').hidden = !h.shots.some(s => miss(c.hole, s)); $('log').replaceChildren(...h.shots.map((s, i) => li((i + 1) + '. ' + s.club + (s.dist == null ? '' : ' ' + s.dist + 'y'), missText(miss(c.hole, s)) || [s.dir, s.lie].filter(x => x && x !== '記録なし').join('・'))).reverse());
+  $('logT').hidden = !h.shots.some(s => miss(c.hole, s)); drawLog(c, h);
   drawDist();
 }
 // 狙いからのずれ（ヤード）。届く距離ならグリーン中央、届かない時は道のりの上で、その番手の距離の所を狙いとする
@@ -314,6 +314,26 @@ function miss(n, s) {
 }
 const missText = m => !m ? '' : [Math.abs(m.lat) < 5 ? '左右なし' : (m.lat > 0 ? '右' : '左') + Math.abs(m.lat) + 'y', Math.abs(m.lon) < 5 ? '距離ぴったり' : (m.lon > 0 ? '奥' : '手前') + Math.abs(m.lon) + 'y'].join('・');
 const sums = a => a.reduce((t, h) => ({ n: t.n + 1, all: t.all + strokes(h), on: t.on + toGreen(h), putt: t.putt + (h.putts || 0), pen: t.pen + h.pen, bunk: t.bunk + (h.bunk || 0) }), { n: 0, all: 0, on: 0, putt: 0, pen: 0, bunk: 0 });
+// ---- 打った一覧。行を押すと、その1打を直せる ----
+let ed = null, edHole = -1, edSure = 0;
+const relink = (a, to) => { a.to = to; a.dist = a.from && to ? Math.round(yards(pt(a.from), pt(to))) : null; };
+function drawLog(c, h) {
+  if (edHole !== c.hole) { ed = null; edHole = c.hole; } if (ed != null && ed >= h.shots.length) ed = null;
+  const out = []; $('logH').hidden = !h.shots.length;
+  h.shots.forEach((s, i) => {
+    const r = li((i + 1) + '. ' + s.club + (s.dist == null ? '' : s.dist < 3 ? ' 距離なし' : ' ' + s.dist + 'y'), (missText(miss(c.hole, s)) || [s.dir, s.lie].filter(x => x && x !== '記録なし').join('・')) + '　✎'); r.style.cursor = 'pointer'; r.onclick = () => { ed = ed === i ? null : i; edSure = 0; draw(); };
+    if (ed !== i) { out.push([r]); return; }
+    r.className = 'sel'; const box = document.createElement('li'), t = document.createElement('p'), g = document.createElement('div'), k = document.createElement('div'); box.className = 'edit'; t.textContent = (i + 1) + '打目のクラブを選び直す'; g.className = 'g4'; k.className = 'g2';
+    const fix = (fn, m) => act(() => { fn(); toast(m); });
+    g.replaceChildren(...S.clubs.map(x => { const b = btn(x, fix(() => { s.club = x; ed = null; }, (i + 1) + '打目を' + x + 'に直しました')); b.classList.toggle('on', x === s.club); return b; }), btn('パター', fix(() => { cut(h, i); h.putts = Math.min(9, (h.putts || 0) + 1); ed = null; if (!h.done) c.fin = true; }, 'パットに移しました')));
+    const del = btn(edSure ? 'もう一度押すと消えます' : 'この1打を消す', () => { if (!edSure) { edSure = 1; draw(); return; } edSure = 0; fix(() => { cut(h, i); ed = null; }, (i + 1) + '打目を消しました')(); }); if (edSure) del.style.cssText = 'background:#c2410c;color:#fff';
+    k.append(btn('この後に1打足す', fix(() => { const n = { club: s.club, dist: null, dir: '', lie: s.lie, from: null, to: s.to, t: s.t }; s.to = null; s.dist = null; s.lie = ''; s.dir = ''; h.shots.splice(i + 1, 0, n); if ((h.more || 0) > 0) h.more--; ed = i + 1; }, '足しました。クラブを選んでください')), del);
+    box.append(t, g, k, btn('閉じる', () => { ed = null; draw(); })); out.push([r, box]);
+  });
+  $('log').replaceChildren(...out.reverse().flat());
+}
+// 1打を消して、前の球の行き先をつなぎ直す
+function cut(h, i) { const [x] = h.shots.splice(i, 1), q = h.shots[i - 1]; if (q) { relink(q, x.to); if (x.lie) q.lie = x.lie; } }
 function li(a, b) { const e = document.createElement('li'); for (const t of [a, b]) { const s = document.createElement('span'); s.textContent = t; e.append(s); } return e; }
 function btn(t, f) { const b = document.createElement('button'); b.textContent = t; b.onclick = f; return b; }
 const act = f => () => { f(); save(); draw(); };
